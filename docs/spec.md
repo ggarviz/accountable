@@ -21,6 +21,12 @@ These are the concerns from the first draft and the other choices settled in the
 13. **Long tables:** pages of 50 rows.
 14. **Sample data:** medium size (SAMPLE-1).
 15. **New deals on the board:** they go at the top of their column.
+16. **The look (chosen 2026-12-15):** mockup 4, `docs/mockups/mockup-4-combined.html`, with its screenshots beside it. It combines two of the first three mockups, with changes the student asked for:
+    - **Dashboard from mockup 2:** the top navigation, and the revenue panel with both monthly charts on one month axis. The student found that dashboard dull, so mockup 4 makes it livelier. Revenue sits on a Midnight panel, the open stages are colored blocks, the funnel is a ribbon, follow-ups have date chips and activities have colored icons.
+    - **Pipeline from mockup 3:** the tinted columns, the compact cards and the visible keyboard move. The student wanted the column headers to stand out more, so each column now starts with a solid header in its stage color.
+    - **Section 5:** it describes this look. Mockups 1 to 3 stay in `docs/mockups/` for reference only.
+17. **From the plan review (2026-12-15):** `npm run seed` keeps a copy of the data it replaces (RUN-3), and the labels for how far off a follow-up is start with a capital letter, as in the mockup (DASH-7).
+18. **Code layout (review of the plan, 2026-12-15):** code is grouped by business area, with shared code that knows nothing about the CRM (4.1), so that new areas of the Business OS can be added beside it. The MVP has no database migrations; the first change to a table after real data exists adds one (3).
 
 ## 1. Scope
 
@@ -36,7 +42,7 @@ Each requirement has an ID that `docs/plan.md` and the tests can refer to.
 
 - **RUN-1** `npm run dev`, run from the repo root, starts the backend and the frontend together on Mac, Linux and Windows. It first installs any missing npm and Python packages. When both servers are ready, it prints the address, `http://localhost:5173`, and opens it in the default browser, on the dashboard. Ctrl+C stops both. The tests start the servers without opening a browser.
 - **RUN-2** When there is no database yet, the backend creates it at `data/accountable.db` (ignored by git) and fills it with the sample data.
-- **RUN-3** `npm run seed` deletes all data and loads the sample data again. After a reset, refreshing the browser shows the sample data.
+- **RUN-3** `npm run seed` deletes all data and loads the sample data again. Before deleting, it copies the database file beside it, with `.backup` before `.db` (`data/accountable.backup.db`). That copy replaces any earlier one, and the command says where the copy is. After a reset, refreshing the browser shows the sample data.
 - **RUN-4** Every change is saved in the database when it's made. It's still there after a browser refresh and after the app restarts.
 - **RUN-5** The app makes no requests outside the computer. Fonts, icons and all other assets are bundled.
 - **RUN-6** The backend listens on `127.0.0.1` only, so other computers on the network can't reach it.
@@ -135,11 +141,11 @@ These apply however a deal changes: from the form, the pipeline or the stage bar
 
 - **DASH-1** The dashboard is the landing page, at `/`.
 - **DASH-2** A date range control at the top: Last 12 months (the default: the current month and the 11 before it), This year, Last year, or Custom (from one month to another). The chosen range is kept in the page address.
-- **DASH-3** Figures for the chosen range: revenue won and number of deals won, and win rate (deals won divided by deals won plus deals lost). A deal counts in the month of its close date.
-- **DASH-4** Figures for today: open pipeline (total value of open deals, and how many), split by stage, and expected revenue (the sum of each open deal's expected revenue).
+- **DASH-3** Figures for the chosen range: revenue won and number of deals won, and win rate (deals won divided by deals won plus deals lost). Also the average deal won (revenue won divided by deals won) and the best month (the month with the most revenue won, and that revenue; on a tie, the latest of those months). A deal counts in the month of its close date. When no deal was won in the range, these figures show "None yet" instead of a number.
+- **DASH-4** Figures for today: open pipeline (total value of open deals, and how many) and expected revenue (the sum of each open deal's expected revenue). Each open stage also shows its number of deals, its value, its expected revenue and its share of the open value.
 - **DASH-5** A line chart of revenue won per month, and a bar chart of the number of deals won and the number lost per month, side by side, over the chosen range. A deal counts in the month of its close date. Months with nothing show zero.
-- **DASH-6** The funnel, the dashboard's view of the pipeline: for the deals created in the chosen range, one bar per stage from New to Won with the number and total value of the deals that reached at least that stage (RULE-7), and the share that went on from the stage before.
-- **DASH-7** Follow-ups: every follow-up that is not done and is overdue or due in the next 14 days, overdue first, then by date. Each shows its description, the contact or deal it relates to (a link), its date, and how far off it is ("in 3 days", "5 days overdue"). Ticking Done removes it from the list.
+- **DASH-6** The funnel, the dashboard's view of the pipeline: for the deals created in the chosen range, one bar per stage from New to Won with the number and total value of the deals that reached at least that stage (RULE-7), and the share (by number of deals) that went on from the stage before.
+- **DASH-7** Follow-ups: every follow-up that is not done and is overdue or due in the next 14 days, overdue first, then by date. Each shows its description, the contact or deal it relates to (a link), its date, and how far off it is ("Today", "In 3 days", "5 days overdue"). Ticking Done removes it from the list.
 - **DASH-8** Recent activity: the 10 most recent activities and stage changes across all records, up to now, each with a link to its record.
 - **DASH-9** Every figure matches the data. A deal marked won, a new follow-up or a follow-up marked done shows on the dashboard the next time it's opened, with no refresh needed.
 
@@ -232,6 +238,8 @@ Exactly one of `contact_id` and `deal_id` is set.
 
 Worked out when read, never stored: expected revenue, late, overdue, and the counts and totals in the tables, the board and the dashboard.
 
+The backend creates the tables when the database is new. The MVP has no migrations. The first change to a table after real data exists adds a migration tool (Alembic, which works with SQLAlchemy Core), with a first migration that matches these tables.
+
 ## 4. Architecture
 
 ### 4.1 Layout
@@ -240,11 +248,22 @@ Worked out when read, never stored: expected revenue, late, overdue, and the cou
 package.json        npm scripts and the frontend workspace
 pyproject.toml      Python project, managed by uv (uv.lock beside it)
 scripts/dev.mjs     installs what's missing, starts both servers, opens the browser
-backend/            FastAPI app: tables, rules, routes, sample data, pytest tests
-frontend/           React + Vite + TypeScript app, Vitest tests
+backend/            FastAPI app: main, settings, database and seed, shared by every area
+  crm/              the sales CRM: its tables, deal rules, routes, dashboard and sample data
+  tests/            pytest tests, mirroring the modules they test
+frontend/src/       React + Vite + TypeScript app
+  lib/              shared: API calls, query keys, formatting
+  components/       shared: page frame, tables, dialogs, fields
+  features/         one folder per area of the app, with its Vitest tests
 e2e/                Playwright tests
 data/               the SQLite database (ignored by git)
 ```
+
+Code is grouped by business area, not by kind of code:
+- **Each area keeps its parts together.** In the backend, an area holds its routes, models and queries in one module per record type. In the frontend, it holds its pages, components and data hooks in one folder.
+- **Shared code knows nothing about the CRM.** That's the top of `backend/`, and `lib/` and `components/` in the frontend. An area may use another area's code, but shared code never uses an area's.
+- **New areas sit beside the CRM.** As Accountable grows into a Business OS, an area such as invoicing goes beside `crm/` and gets its own folders in `features/`. Nothing else moves.
+- **SQLite stays in one module.** Everything specific to SQLite is in `backend/db.py`, so a later move to Postgres touches only that module.
 
 The backend serves a JSON API under `/api` on port 8000. In development Vite serves the frontend on port 5173 and passes `/api` requests to the backend, so the browser only talks to one address.
 
@@ -313,7 +332,9 @@ A record that no longer exists shows "This deal doesn't exist. It may have been 
 
 ### 5.1 Direction
 
-Calm, precise and quick to read: a light page, white panels, Midnight ink, and the brand colors where they carry meaning (stages, status, chart series, alerts). Numbers line up in JetBrains Mono. The dashboard is the showpiece: large clear figures, generous charts and color used with purpose. The three mockups in `docs/mockups/` will try different layouts and emphasis within these rules.
+Calm and quick to read, with color where it carries meaning: a light page, white panels, Midnight ink, and the brand colors for stages, statuses, chart series and alerts. Numbers line up in JetBrains Mono. The dashboard is the showpiece. Its results sit on a Midnight panel where the Sea Green chart lines stand out. Its figures are large and clear, and the open stages and the funnel are drawn in stage colors. On the pipeline, each column's header is a solid block of its stage color.
+
+The look follows the chosen mockup, `docs/mockups/mockup-4-combined.html` (Decision 16). This section describes it in words. Where the two differ, this section wins, and the mockup's sample figures are only examples.
 
 ### 5.2 Colors
 
@@ -329,19 +350,22 @@ Contrast is measured against white (W) and the page background (P).
 | Divider | `#DCE5E8` | Table row lines and dividers inside panels, never as panel outlines |
 | Control border | `#7D959C` | Edges of inputs and checkboxes (3.16:1 W) |
 | Focus ring | Cerulean `#118AB2` | 2 px ring with a 2 px gap (3.58:1 P, 3.34:1 on Lane) |
-| Sidebar | Midnight `#073B4C` | Sidebar background, with Sea Mist `#CDD8DB` text (8.30:1); the current page in white with a Sea Green icon (6.40:1) |
+| Top bar | `#FFFFFF` | A white panel; the current page in Midnight with white text (12.08:1) and a Sea Green icon (6.40:1) |
+| Dark panel | Midnight `#073B4C` | The dashboard's revenue panel and the pipeline's header band: white figures (12.08:1), Sea Mist `#CDD8DB` labels (8.30:1) |
 
 Each brand color, and where it's used:
 
 | Brand color | Fill | Ink (text, links, small fills behind white text) | Tint (badge backgrounds, with Midnight text) | Used for |
 |---|---|---|---|---|
 | Sea Green | `#06D6A0` | `#037D5D` (5.13:1 W) | `#E6FBF5` | Primary buttons (Midnight text, 6.40:1), Won stage, Customer status, revenue and deals won in charts |
-| Marigold | `#FFC145` | `#946300` (5.19:1 W) | `#FFF6E3` | Lead status |
-| Coral | `#F78C6B` | `#CB380B` (5.11:1 W) | `#FEEEE9` | Qualified status |
-| Cerulean | `#118AB2` | `#0F7698` (5.17:1 W) | `#E5F2F7` | The open stages (scale below), links, focus ring, information |
+| Marigold | `#FFC145` | `#946300` (5.19:1 W) | `#FFF6E3` | Lead status, email icons |
+| Coral | `#F78C6B` | `#CB380B` (5.11:1 W) | `#FEEEE9` | Qualified status, note icons |
+| Cerulean | `#118AB2` | `#0F7698` (5.17:1 W) | `#E5F2F7` | The open stages (scale below), links, focus ring, call icons, information |
 | Raspberry | `#EF476F` | `#D91342` (5.09:1 W) | `#FDE9EE` | Lost stage, deals lost in charts, late deals, overdue follow-ups, delete buttons and errors |
 
-Stages (Decision 3): the open stages are a Cerulean scale, light to dark, to show progress: New `#88C4D8`, Qualified `#45A4C3`, Proposal `#118AB2`, Negotiation `#0C627F`. Won is Sea Green and Lost is Raspberry. Their badges use the Cerulean, Sea Green and Raspberry tints. Contact statuses: Lead Marigold, Qualified Coral, Customer Sea Green. Stage and status badges are a pill with a dot in the color and the label in Midnight on the tint (at least 10.39:1), so the label always meets AA. The "Late" marker on deals and the "Overdue" marker on follow-ups are solid Raspberry ink with white text (5.09:1), so they never look like a Lost badge.
+Stages (Decision 3): the open stages are a Cerulean scale, light to dark, to show progress: New `#9FD2E3`, Qualified `#4FA9C8`, Proposal `#127FA5`, Negotiation `#0A4D66`. Neighboring steps of a single-hue scale are hard to tell apart, so a stage's color always appears with its name. Won is Sea Green and Lost is Raspberry. Their badges use the Cerulean, Sea Green and Raspberry tints. Contact statuses: Lead Marigold, Qualified Coral, Customer Sea Green. Stage and status badges are a pill with a dot in the color and the label in Midnight on the tint (at least 10.39:1), so the label always meets AA. The "Late" marker on deals and the "Overdue" marker on follow-ups are solid Raspberry ink with white text (5.09:1), so they never look like a Lost badge.
+
+Stage colors as solid fills, used for the pipeline's column headers and the dashboard's stage blocks, carry text in the color that meets AA on them. That is Midnight on New (7.36:1), Qualified (4.51:1) and Won (6.40:1), and white on Proposal (4.56:1) and Negotiation (9.27:1). Lost uses Raspberry ink `#D91342` as its fill, with white text (5.09:1).
 
 No outlines on panels, no border on one edge of a panel, no line across the top of the page, and gradients at most once (a soft fill under the revenue line, or none).
 
@@ -349,37 +373,52 @@ No outlines on panels, no border on one edge of a panel, no line across the top 
 
 - **Instrument Sans** for headings and body. Page title 28/36 semibold; panel title 16/24 semibold; body 14/20 regular; labels 12/16 medium.
 - **Instrument Serif** for accent only: the dashboard's date line ("Tuesday, December 15") and empty-state lines.
-- **JetBrains Mono** for amounts, percentages, counts and dates in tables, cards and figures, with tabular figures so columns line up. Dashboard figures 30/36 medium. Amounts are right-aligned in tables.
+- **JetBrains Mono** for amounts, percentages, counts and dates in tables, cards and figures, with tabular figures so columns line up. The revenue figure 54/62 medium; other dashboard figures 22–28 medium. Amounts are right-aligned in tables.
 - Spacing on a 4 px grid: page padding 32, panel padding 24, gaps between panels 20.
-- Rounded corners: panels 16, cards 12, buttons and inputs 10, badges fully round. Panels sit on the page with no outline and at most a very soft shadow. A card being dragged lifts with a stronger shadow.
+- Rounded corners: the revenue panel 24, panels 20, column headers and stage blocks 13–16, cards 12, buttons and inputs 10, badges fully round. Panels sit on the page with no outline and at most a very soft shadow. A card being dragged lifts with a stronger shadow.
 - Movement: 150–200 ms for hover, dialogs and cards settling after a drop.
 
 ### 5.4 Layout
 
-- **Sidebar** on the left, 232 px, a Midnight panel: the Accountable wordmark, then Dashboard, Organizations, Contacts, Deals, Pipeline, each with a Lucide icon. The current page has a soft highlight behind it, never an edge bar.
-- **Main area**: a header row with the page title on the left and the page's main actions on the right ("New deal" as the primary Sea Green button), then the page's panels.
+- **Top bar**, a white panel 64 px high across the top. On the left the Accountable wordmark, then Dashboard, Organizations, Contacts, Deals and Pipeline as tabs, each with a Lucide icon, the current one filled Midnight. "New deal", the primary Sea Green button, is on the right on every page.
+- **Main area**: the page title, with the page's own controls on the right, then the page's panels.
 - **Dashboard**, on a 12-column grid:
 
   ```
-  Dashboard                                  [Last 12 months ▾]
+  Dashboard                     [Last 12 months | This year | Last year | Custom]
   Tuesday, December 15
-  [Revenue won][Win rate]   [Open pipeline][Expected revenue]
-  [Revenue won by month: line  ........ 8 ][Follow-ups ..... 4 ]
-  [Deals won and lost: bars .. 6 ][Funnel ............... 6 ]
-  [Recent activity ................................... 12 ]
+  [Midnight panel: Revenue won $679,750.00  | Revenue won by month (line)     ]
+  [  win rate bar, 18 won / 8 lost          | Deals won and lost (bars),      ]
+  [  Average deal won | Best month          |   on the same month axis        ]
+  [Pipeline today: open value,   | New | Qualified | Proposal | Negotiation  ]
+  [  expected revenue            | (blocks as wide as each stage's value)   ]
+  [Funnel: a ribbon from New to Won, full width ............................]
+  [Follow-ups ............ 5 ][Recent activity ......................... 7 ]
   ```
 
-  The four figure tiles are in two labelled pairs: "Jan 2026 – Dec 2026" over the range figures, "Today" over the others. The Open pipeline tile has a thin bar split by open stage, in stage colors. Follow-ups lists overdue items first under "Overdue" in Raspberry ink, then "Next 14 days".
+  - **Date range:** a segmented control at the top right.
+  - **Revenue panel:** the range's results.
+  - **Pipeline today:** the figures for today, with one block per open stage in its stage color. Each block is as wide as the stage's share of the open value, and shows its count, value, expected revenue and that share. A stage with no open deals keeps a narrow block, with its name and $0.00.
+  - **Follow-ups:** the overdue ones first, under "Overdue" with a Raspberry count, then "Next 14 days".
 - **Table pages**: one panel with the filter chips, search box and row count above the table, and the page controls under it ("1–50 of 230", Previous, Next). The header stays visible while scrolling. Row actions are icon buttons at the end of each row.
 - **Record pages**: the record's name as the title, with its stage or status badge and Edit and Delete buttons. A details panel on the left (4 columns) lists its fields and linked records. The timeline panel on the right (8 columns) has the log-activity form at the top for contacts and deals.
-- **Pipeline**: the board's totals in the header, then six columns side by side. Columns are Lane-colored with rounded corners and scroll on their own, with their headers always visible. The board scrolls sideways when the window is too narrow for six columns of at least 200 px.
+- **Pipeline**: a Midnight header band with the page title and the board's totals (open value, expected revenue, open deals). Below it, six columns side by side, each tinted with its stage's tint, with rounded corners. Each column starts with its header (5.5) and its cards scroll on their own under it, so the header is always visible. The board scrolls sideways when the window is too narrow for six columns of at least 190 px. While a card is being moved with the keyboard, a bar at the bottom of the screen shows the keys ("← → stage, ↑ ↓ place, Space drop, Esc cancel").
 
 ### 5.5 Components
 
 - **Buttons**: primary (Sea Green, Midnight text), secondary (white, Midnight text), danger (Raspberry ink, white text), and icon buttons with a tooltip and an accessible name.
 - **Filter chips**: a row of options acting as one group, moved through with the arrow keys. The chosen one is Midnight with white text.
 - **Forms** open in a dialog, 520 px wide, with the label above each field, the error under it, and Cancel and Save at the bottom right. Organization and contact are picked from a searchable list. Value has a `$` prefix and accepts `1234.56` or `1,234.56`.
-- **Pipeline card**: white, rounded 12. The deal name (semibold), the organization (muted ink), then the value, the probability and the close date in JetBrains Mono. A late card shows a "Late" pill (Raspberry ink, white text) and its close date in Raspberry ink.
+- **Pipeline column header**: a solid block in the stage's color, with text in the color 5.2 gives for it. It holds:
+  - the stage name in bold, 17 px;
+  - the number of deals in a pill;
+  - an "Add deal" button (+);
+  - the column's total value, large, in JetBrains Mono;
+  - its expected revenue;
+  - for the open stages, a thin bar with "19% of open value"; for Won and Lost, "Closed and won" or "Closed and lost".
+- **Pipeline card**: white, rounded 12 and compact. It shows the deal name (semibold) and the organization (muted ink). Then a row with the value and the probability, and a row with the close date, all in JetBrains Mono. A late card shows its close date in Raspberry ink and a "12 days late" pill (Raspberry ink, white text). A card being moved lifts and tilts slightly over a placeholder that marks where it will land.
+- **Follow-up row**: a Done checkbox, a date chip (the day large, the month under it), the description and the linked record, and how far off it is. The chip is Lane-colored, Raspberry tint with the day in Raspberry ink for an overdue follow-up, and Sea Green for today. Overdue rows show their "5 days overdue" marker as a solid Raspberry ink pill.
+- **Activity entry** on the dashboard: an icon tile for its kind, which is a call (Cerulean tint, Cerulean ink icon), an email (Marigold tint, Marigold ink), a note (Coral tint, Coral ink) or a stage change (Midnight, Sea Green icon). Then what happened, the linked record and the time. A stage change shows the two stages as badges with an arrow between them.
 - **Deal stage bar**: six joined segments, New to Lost, with the current one filled in its stage color. Each segment is a button ("Move to Proposal") and follows the deal rules.
 - **Timeline entry**: an icon for its kind (note, call, email or stage change), what happened, the date and time in muted ink, the related record when it's not the page's own, and for a follow-up "Follow up by Dec 20, 2026" with a Done checkbox, and an "Overdue" marker when overdue. Activities have Edit and Delete in a small menu; stage changes have neither.
 - **Messages** (Sonner) appear at the bottom right for a few seconds after saving, deleting, moving or when something fails.
@@ -387,15 +426,17 @@ No outlines on panels, no border on one edge of a panel, no line across the top 
 
 ### 5.6 Charts
 
-- **Revenue won by month**: a Sea Green line, 3 px, with a dot on each month and a soft flat fill underneath. The Y axis in short amounts, gridlines in Divider.
-- **Deals won and lost by month**: two bars per month, won in Sea Green and lost in Raspberry, with rounded tops, the count above each bar and a legend.
-- **Funnel**: horizontal bars centered on one line, New at the top to Won at the bottom, each in its stage color (the Cerulean scale, then Sea Green), with the stage name, count and value beside it, and the share that went on from the stage before.
-- **Open pipeline by stage**: a single bar split by stage inside the Open pipeline tile.
+- **On the Midnight revenue panel**: Sea Green (6.40:1 on Midnight) and Raspberry (3.34:1) both clear the 3:1 WCAG asks of graphics there. Gridlines are Sea Mist at low opacity, and axis labels are Sea Mist.
+- **Revenue won by month**: a Sea Green line, 3 px, with a dot on each month ringed in Midnight, and a soft flat Sea Green fill underneath. The Y axis is in short amounts. It has no month labels of its own: the bar chart under it carries them, on the same axis.
+- **Deals won and lost by month**: two bars per month, won in Sea Green and lost in Raspberry, with rounded tops, a 2 px gap between them and a legend. The axis gives the counts, and a tooltip gives each month's figures.
+- **Win rate**: a bar split into won (Sea Green) and lost (Raspberry), with "18 won" and "8 lost" under it and the percentage above.
+- **Funnel**: a ribbon across the panel. It has one vertical bar per stage, from New to Won, each in its stage color (the Cerulean scale, then Sea Green) and as tall as the value that reached the stage. Curved bands in the next stage's color, at low opacity, join the bars. Each band carries the share that went on, such as "76%". Under each bar are the stage name, its value and its number of deals.
+- **Open pipeline by stage**: the stage blocks in the Pipeline today panel (5.4).
 - Tooltips are white panels with the full month name, the full amount and the count. Axis labels use Muted ink at 12 px. Each chart follows A11Y-5.
 
 ### 5.7 Keyboard
 
-- Tab moves through the sidebar, the page's actions, then its content. Enter opens links and presses buttons. Escape closes dialogs and menus.
+- Tab moves through the top bar, the page's controls, then its content. Enter opens links and presses buttons. Escape closes dialogs and menus.
 - In a table, the sort buttons in the headings, the name links and the row action buttons are all reachable with Tab.
 - On the pipeline, each card can be reached with Tab. Enter opens the deal. Space picks the card up. The arrow keys move it: left and right to other columns, up and down within a column. Space drops it, and Escape puts it back where it was. If the drop reopens a Won or Lost deal, the dialog in DEAL-7 opens with the focus on the date. A screen reader hears each step: "Picked up Website redesign, in Proposal, position 2 of 5." "Website redesign is over Negotiation, position 1 of 3." "Dropped Website redesign in Negotiation, position 1 of 3." "Move cancelled. Website redesign is back in Proposal."
 - Charts follow A11Y-5. The date range control and the follow-up checkboxes work like any other control.
@@ -407,6 +448,8 @@ No outlines on panels, no border on one edge of a panel, no line across the top 
 - **Backend (pytest)**: each deal rule (RULE-1 to RULE-8), including reopening a closed deal, the move endpoint's renumbering, what each delete does to linked records and the counts it reports, the three kinds of timeline, every dashboard figure with a fixed today and a chosen range, the follow-up window, validation errors, and that the sample data loads with the shape SAMPLE-1 to SAMPLE-3 describe.
 - **Frontend (Vitest)**: amount, date and relative-date formatting; contact full names and sorting by last name; the board's totals after a move; the delete dialog's wording; table search, sorting and pages of 50.
 - **End to end (Playwright, installed Chrome)**: one journey per success criterion in `docs/intent.md`, including a deal moved on the pipeline with the keyboard alone, changes still there after a refresh, and no errors in the browser's console. The tests start the app with their own database and a fixed today.
+- **Backend (pytest), dashboard extras**: average deal won and best month, including a tie and a range with no deals won.
+- **Look**: at the Test stage, screenshots of the running dashboard and pipeline are compared with the chosen mockup's.
 
 ## 7. Success criteria and requirements
 
