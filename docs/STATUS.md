@@ -14,7 +14,7 @@
    - Ctrl+C stops it.
    - If port 5173 or 8000 is taken, set `ACCOUNTABLE_WEB_PORT` or `ACCOUNTABLE_API_PORT` to a free one.
 3. **Reset to the sample data:** `npm run seed`. It first copies the database to `data/accountable.backup.db`, replacing any earlier copy, and prints where the copy is.
-4. **Run the tests:** `npm test`. It takes two to three minutes, and stops at the first suite that fails.
+4. **Run the tests:** `npm test`. It takes about six minutes, and stops at the first suite that fails.
    - It runs the backend tests (pytest), the frontend tests (Vitest) and the end-to-end tests (Playwright, in Chrome). Each also runs alone: `npm run test:backend`, `npm run test:frontend` and `npm run test:e2e`.
    - The tests have databases and ports of their own, so they never touch your data and can run while the app is open.
    - On a computer where `npm run dev` has never run, run `npm install` first.
@@ -43,12 +43,24 @@
   - the Organizations, Contacts and Deals tables, with search, filters with counts, sorting and pages of 50, all kept in the page address;
   - forms to add and edit each kind of record, and a delete dialog that says what will happen to the linked records.
 
-  The dashboard and pipeline pages show only their titles, and record names link to pages that come in phase 3, so those links show "Page not found" for now.
+  The dashboard and pipeline pages show only their titles for now.
 
   `npm test` now runs three suites, and all pass: the 133 backend cases, 89 Vitest cases (F-1 to F-7, F-12 to F-15 and F-18) and 24 Playwright tests (E-2 to E-10 and E-40, and the phase 2 parts of E-1 and E-34 to E-37). `npm run dev` was also started on Windows in a window of its own: Chrome opened on the app, and Ctrl+C stopped both servers. This phase also fixed `npm test` on computers where pytest can't open the system's temp folder, such as the student's. `docs/plan.md` lists the other points phase 2 settled.
 
   The student then settled three points, recorded in the spec as Decision 20: hovered table rows use the page background, where links and late dates meet AA contrast; the search leaves out stages and statuses; and the browser's own date box stays.
 
+- **Build, phase 3: record pages, activities and timelines (2026-12-16).** Each organization, contact and deal now has a page of its own, which its name links to everywhere, with:
+  - its details and linked records on the left, its timeline on the right, and Edit and Delete at the top;
+  - on contacts and deals, a form to log a note, call or email, with an optional follow-up date. Activities can be edited and deleted, and a follow-up has a Done checkbox and an Overdue marker;
+  - on deals, the expected revenue and a stage bar that moves the deal in one click. Moving to Won or Lost asks first (DEAL-8), and reopening a deal asks for a new close date. The message after a win, from the stage bar or the deal form, names the contact who became a customer;
+  - a page that says so when a record doesn't exist.
+
+  `npm test` passes: 139 backend cases, 103 Vitest cases and 44 Playwright tests. They add E-11 to E-17, B-44, B-45, F-19, F-20 and the phase 3 parts of F-7 and E-34 to E-36. The record pages were also checked by eye at 1440 and 1024 pixels wide, with ordinary and very long text.
+
+  It also fixed a bug from phase 2: typing a year of five digits in a date box crashed the page (E-41). `docs/plan.md` lists that and the other points phase 3 settled.
+
+  The student then settled three points, the first two recorded in the spec as Decision 21: moving a deal to Won or Lost asks first, on the pipeline too; the deal form's message names a new customer; and Log activity stays white.
+
 ## Not started
 
-- Phase 3 of `docs/plan.md`: record pages, activities and timelines.
+- Phase 4 of `docs/plan.md`: the pipeline.

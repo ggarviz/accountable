@@ -3,6 +3,7 @@ import { Controller, useForm, useWatch } from 'react-hook-form'
 import { toast } from 'sonner'
 import { z } from 'zod'
 
+import { DateInput } from '@/components/DateInput'
 import { EntityCombobox } from '@/components/EntityCombobox'
 import { Field } from '@/components/Field'
 import { FormBody, FormDialog } from '@/components/FormDialog'
@@ -15,6 +16,7 @@ import { daysFromToday, formatDate, moneyToEdit, parseMoney } from '@/lib/format
 import { changedFields } from '@/lib/forms'
 import {
   closeDateAfterStage,
+  describeSave,
   EXPECTED_CLOSE_DAYS,
   stageInfo,
   STAGES,
@@ -95,8 +97,8 @@ function Fields({ deal, stage = 'new', onClose }: Omit<Props, 'open'>) {
       onCancel={onClose}
       onSave={async ({ value, ...values }) => {
         const fields: DealFields = { ...values, value_cents: value }
-        await save.mutateAsync(deal ? dealChanges(deal, fields) : fields)
-        toast.success('Deal saved.')
+        const saved = await save.mutateAsync(deal ? dealChanges(deal, fields) : fields)
+        toast.success(describeSave(saved))
         onClose()
       }}
     >
@@ -172,14 +174,13 @@ function Fields({ deal, stage = 'new', onClose }: Omit<Props, 'open'>) {
       <Field label="Value" required error={errors.value?.message}>
         {(control) => <MoneyInput {...control} {...form.register('value')} />}
       </Field>
-      {/* The browser shows the date its own way, such as 15/01/2027. The hint says it the app's way. */}
       <Field
         label="Close date"
         required
         error={errors.close_date?.message}
         hint={closeDate ? formatDate(closeDate) : undefined}
       >
-        {(control) => <Input type="date" className="num" {...control} {...form.register('close_date')} />}
+        {(control) => <DateInput {...control} {...form.register('close_date')} />}
       </Field>
     </FormBody>
   )

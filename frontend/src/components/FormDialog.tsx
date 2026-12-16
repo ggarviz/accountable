@@ -1,71 +1,61 @@
 import type { ReactNode } from 'react'
-import type { FieldValues, Path, UseFormReturn } from 'react-hook-form'
+import type { FieldValues } from 'react-hook-form'
 
+import { FormError } from '@/components/FormError'
 import { Button } from '@/components/ui/button'
-import { Dialog, DialogContent, DialogFooter, DialogTitle } from '@/components/ui/dialog'
-import { ValidationError } from '@/lib/api'
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogTitle } from '@/components/ui/dialog'
+import { useFormSubmit, type FormSave } from '@/lib/useFormSubmit'
 
-type DialogProps = { open: boolean; onClose: () => void; title: string; children: ReactNode }
+type DialogProps = {
+  open: boolean
+  onClose: () => void
+  title: string
+  /** A line under the title. */
+  description?: string
+  children: ReactNode
+}
 
 /** The dialog every form opens in (5.5). Its content is made fresh each time it opens. */
-export function FormDialog({ open, onClose, title, children }: DialogProps) {
+export function FormDialog({ open, onClose, title, description, children }: DialogProps) {
   return (
     <Dialog open={open} onOpenChange={(next) => !next && onClose()}>
-      <DialogContent aria-describedby={undefined}>
+      <DialogContent {...(description === undefined && { 'aria-describedby': undefined })}>
         <DialogTitle>{title}</DialogTitle>
+        {description !== undefined && <DialogDescription className="mt-1">{description}</DialogDescription>}
         {children}
       </DialogContent>
     </Dialog>
   )
 }
 
-type BodyProps<Values extends FieldValues, Output> = {
-  form: UseFormReturn<Values, unknown, Output>
-  /** Saves the checked values. When the server refuses one, its problem shows under its field. */
-  onSave: (values: Output) => Promise<void>
-  /** The form field for an API field, where their names differ. */
-  fieldNames?: Record<string, Path<Values>>
+type BodyProps<Values extends FieldValues, Output> = FormSave<Values, Output> & {
   onCancel: () => void
+  /** The button that saves: "Save" unless the form does something else, such as "Move to Proposal". */
+  saveLabel?: string
   children: ReactNode
 }
 
 /** The fields, with Cancel and Save under them. */
 export function FormBody<Values extends FieldValues, Output>({
-  form,
-  onSave,
-  fieldNames = {},
   onCancel,
+  saveLabel = 'Save',
   children,
+  ...save
 }: BodyProps<Values, Output>) {
-  const { isSubmitting, errors } = form.formState
-
-  const submit = form.handleSubmit(async (values) => {
-    try {
-      await onSave(values)
-    } catch (error) {
-      const known = error instanceof ValidationError ? error.problems : []
-      const fields = known.map(({ field, message }) => ({ name: fieldNames[field] ?? (field as Path<Values>), message }))
-      const shown = fields.filter(({ name }) => name in form.getValues())
-      shown.forEach(({ name, message }, index) => form.setError(name, { message }, { shouldFocus: index === 0 }))
-      if (shown.length === 0) form.setError('root', { message: "Couldn't save. Try again." })
-    }
-  })
+  const submit = useFormSubmit(save)
+  const { isSubmitting, errors } = save.form.formState
 
   return (
     <form noValidate onSubmit={submit} className="mt-4 flex min-h-0 flex-col">
       {/* The margin and padding leave room for the focus rings where the fields scroll. */}
       <div className="-mx-6 grid min-h-0 grid-cols-2 gap-x-4 gap-y-4 overflow-y-auto px-6 pt-1 pb-2">{children}</div>
-      {errors.root && (
-        <p role="alert" className="mt-3 font-medium text-raspberry-ink">
-          {errors.root.message}
-        </p>
-      )}
+      <FormError>{errors.root?.message}</FormError>
       <DialogFooter className="mt-5">
         <Button variant="secondary" onClick={onCancel}>
           Cancel
         </Button>
         <Button type="submit" disabled={isSubmitting}>
-          Save
+          {saveLabel}
         </Button>
       </DialogFooter>
     </form>

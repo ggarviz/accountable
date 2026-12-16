@@ -1,17 +1,17 @@
-import { ExternalLinkIcon, PlusIcon } from 'lucide-react'
+import { PlusIcon } from 'lucide-react'
 import { Link } from 'react-router'
-import { toast } from 'sonner'
 
 import { DataTable, tableColumns, type Columns } from '@/components/DataTable'
-import { DeleteDialog } from '@/components/DeleteDialog'
 import { PageHeader } from '@/components/PageHeader'
 import { Button } from '@/components/ui/button'
 import { formatMoney } from '@/lib/format'
 import { linkClass } from '@/lib/styles'
 import { useRecordDialog } from '@/lib/useRecordDialog'
-import { describeOrganizationDelete, shortWebsite, type Organization } from './organization'
+import { DeleteOrganizationDialog } from './DeleteOrganizationDialog'
+import { shortWebsite, type Organization } from './organization'
 import { OrganizationForm } from './OrganizationForm'
-import { useDeleteOrganization, useOrganizations } from './queries'
+import { useOrganizations } from './queries'
+import { Website } from './Website'
 
 const column = tableColumns<Organization>()
 
@@ -37,7 +37,7 @@ const COLUMNS: Columns<Organization> = [
     header: 'Website',
     sortFn: 'text',
     enableGlobalFilter: true,
-    cell: ({ row, getValue }) => row.original.website && <Website href={row.original.website}>{getValue()}</Website>,
+    cell: ({ row }) => row.original.website && <Website href={row.original.website} />,
   }),
   column.accessor('contact_count', {
     header: 'Contacts',
@@ -57,23 +57,10 @@ const COLUMNS: Columns<Organization> = [
   }),
 ]
 
-/** Opens in a new tab (ORG-4). */
-function Website({ href, children }: { href: string; children?: string }) {
-  if (!/^https?:\/\//i.test(href)) return href
-  return (
-    <a href={href} target="_blank" rel="noreferrer" className={linkClass}>
-      {children}
-      <ExternalLinkIcon aria-hidden className="ml-1 inline size-3 align-baseline" />
-      <span className="sr-only"> (opens in a new tab)</span>
-    </a>
-  )
-}
-
 export function OrganizationsPage() {
   const { data, isError } = useOrganizations()
   const form = useRecordDialog<Organization>()
   const deleting = useRecordDialog<Organization>()
-  const { mutateAsync: deleteOrganization } = useDeleteOrganization()
 
   const newButton = (
     <Button variant="secondary" onClick={() => form.show()}>
@@ -97,18 +84,7 @@ export function OrganizationsPage() {
       />
       <OrganizationForm open={form.open} onClose={form.close} organization={form.record} />
       {deleting.record && (
-        <DeleteDialog
-          open={deleting.open}
-          onClose={deleting.close}
-          title={`Delete ${deleting.record.name}?`}
-          impactPath={`/organizations/${deleting.record.id}/delete-impact`}
-          describe={describeOrganizationDelete}
-          confirmLabel="Delete organization"
-          onConfirm={async () => {
-            await deleteOrganization(deleting.record!.id)
-            toast.success('Organization deleted.')
-          }}
-        />
+        <DeleteOrganizationDialog open={deleting.open} onClose={deleting.close} organization={deleting.record} />
       )}
     </>
   )

@@ -115,6 +115,28 @@ test('E-9: a deal can be added, edited and deleted', async ({ page, api }) => {
   expect((await api.get<Deal[]>('/deals')).some((deal) => deal.id === id)).toBe(false)
 })
 
+test('E-9: the message after saving a won deal names the new customer', async ({ page, api }) => {
+  const first = await api.contact({ status: 'lead' })
+  const second = await api.contact({ status: 'qualified' })
+  const name = unique('Won at once')
+  await page.goto('/deals?filter=won')
+
+  // Created at Won
+  await page.getByRole('button', { name: 'New deal' }).click()
+  await page.getByRole('dialog').getByLabel('Name').fill(name)
+  await page.getByRole('dialog').getByLabel('Value').fill('100')
+  await pick(page, 'Main contact', first.name)
+  await choose(page, 'Stage', 'Won')
+  await page.getByRole('dialog').getByRole('button', { name: 'Save' }).click()
+  await expect(page.getByText(`Deal saved. ${first.name} is now a customer.`)).toBeVisible()
+
+  // Won already, with a new main contact
+  await page.getByRole('button', { name: `Edit ${name}` }).click()
+  await pick(page, 'Main contact', second.name)
+  await page.getByRole('dialog').getByRole('button', { name: 'Save' }).click()
+  await expect(page.getByText(`Deal saved. ${second.name} is now a customer.`)).toBeVisible()
+})
+
 test('E-10: a long table shows 50 rows a page', async ({ page, api }) => {
   for (let index = 0; index < 45; index++) await api.organization()
   const total = (await api.get<unknown[]>('/organizations')).length
@@ -132,4 +154,15 @@ test('E-10: a long table shows 50 rows a page', async ({ page, api }) => {
 
   await page.getByRole('button', { name: 'Previous' }).click()
   expect(await rowNames(page)).toEqual(first)
+})
+
+test("E-41: a year of more than four digits can't be typed, so a form's date always reads as one", async ({ page }) => {
+  await page.goto('/deals')
+  await page.getByRole('button', { name: 'New deal' }).click()
+  const closeDate = page.getByRole('dialog').getByLabel('Close date')
+  await closeDate.click()
+  await page.keyboard.press('Home')
+  await page.keyboard.type('010120275')
+  await expect(closeDate).toHaveValue(/^\d{4}-\d{2}-\d{2}$/)
+  await expect(page.getByRole('dialog', { name: 'New deal' })).toBeVisible()
 })

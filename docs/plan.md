@@ -61,7 +61,7 @@ Code is grouped by business area. The top of `backend/` is shared by every area 
 | `crm/organizations.py` | Organizations' routes, their request and reply models (Pydantic, with the validation spec 2 asks for) and their queries, with counts and totals |
 | `crm/contacts.py` | The same for contacts, with full names and organization names |
 | `crm/deals.py` | The same for deals, with move and delete-impact, linked names, expected revenue and late. It calls `deal_rules.py` for every change |
-| `crm/activities.py` | Activities and follow-ups, and ACT-5's three timelines, which the organization, contact and deal routes serve |
+| `crm/activities.py` | Activities and follow-ups, with `overdue` worked out (3), and ACT-5's three timelines, which the organization, contact and deal routes serve |
 | `crm/dashboard.py` | `GET /api/dashboard` and its figures, DASH-3 to DASH-8 |
 | `crm/sample_data.py` | The sample data of SAMPLE-1 to SAMPLE-4 |
 | `tests/conftest.py` | Fixtures: a temporary database file, today fixed at 2026-12-15, and a FastAPI `TestClient` |
@@ -82,13 +82,13 @@ Code is grouped by business area. The top of `backend/` is shared by every area 
 | `src/lib/api.ts` | The fetch wrapper. It turns a 404 or a 422 into an error the pages can use, and tells the page when the server can't be reached |
 | `src/lib/queryKeys.ts` | Every TanStack Query key, in one place, so a change in one area can refresh another. A won deal refreshes contacts, organizations and timelines, and from phase 5 the dashboard (DASH-9) |
 | `src/lib/format.ts` | FMT: money, short money, dates, dates with times, months, days away and percentages. Also reading a typed amount into cents, for `MoneyInput` |
-| `src/lib/forms.ts`, `styles.ts`, `useRecordDialog.ts`, `useReturnFocus.ts` | What the areas' forms and pages share: optional text and changed fields, the link style, which record a dialog is open on, and putting the focus back when it closes |
+| `src/lib/forms.ts`, `styles.ts`, `useRecordDialog.ts`, `useReturnFocus.ts`, then `useFormSubmit.ts` and `useRecordId.ts` (3) | What the areas' forms and pages share: optional text and changed fields, the link style, which record a dialog is open on, putting the focus back when it closes, saving a form and showing what the server refused, and the record's id in the address |
 | `src/components/ui/` | shadcn/ui's button, dialog, alert-dialog, dropdown-menu, popover, command, checkbox, tooltip, input, textarea, label, select and skeleton |
-| `src/components/` | Shared components, which know nothing about the CRM:<br>• page frame: `Layout.tsx` (skip link, top bar, main area), `TopBar.tsx`, `PageHeader.tsx`, `ServerBanner.tsx`, `NotFound.tsx`, `EmptyState.tsx`;<br>• tables: `DataTable.tsx`, `tableAddress.ts` (search, filter, sort and page in the address), `FilterChips.tsx`, `IconButton.tsx`, `Badge.tsx`;<br>• dialogs and fields: `DeleteDialog.tsx` (the area that opens it passes the delete-impact address and its wording), `FormDialog.tsx`, `Field.tsx`, `EntityCombobox.tsx`, `MoneyInput.tsx` |
-| `src/features/organizations/` | `organization.ts` (its types and the DEL-1 wording for an organization), `queries.ts` (its hooks for loading and saving), `OrganizationsPage.tsx` and `OrganizationForm.tsx`, then `OrganizationPage.tsx` (3) |
-| `src/features/contacts/` | `contact.ts` (types, full name, sort key, statuses and their colors, delete wording), `queries.ts`, `StatusBadge.tsx`, `ContactsPage.tsx` and `ContactForm.tsx`, then `ContactPage.tsx` (3) |
-| `src/features/deals/` | `deal.ts`: the types, the delete wording, and the stage table, matching the backend's, with each stage's color, tint and text color on its fill (5.2). `queries.ts`, with the `['deals']` list the table and the board share. `StageBadge.tsx`, `LatePill.tsx`, `NewDealButton.tsx`, `DealsPage.tsx` and `DealForm.tsx`, then `DealPage.tsx`, `StageBar.tsx` and `ReopenDialog.tsx` (3) |
-| `src/features/activities/` (3) | `activity.ts` (types, delete wording), `queries.ts`, `ActivityForm.tsx`, `ActivityDialog.tsx`, `Timeline.tsx` and `TimelineEntry.tsx` |
+| `src/components/` | Shared components, which know nothing about the CRM:<br>• page frame: `Layout.tsx` (skip link, top bar, main area), `TopBar.tsx`, `PageHeader.tsx`, `ServerBanner.tsx`, `NotFound.tsx`, `EmptyState.tsx`;<br>• tables: `DataTable.tsx`, `tableAddress.ts` (search, filter, sort and page in the address), `FilterChips.tsx`, `IconButton.tsx`, `Badge.tsx`;<br>• dialogs and fields: `DeleteDialog.tsx` (the area that opens it passes the delete-impact address and its wording), `FormDialog.tsx`, `FormError.tsx` (3), `Field.tsx`, `EntityCombobox.tsx`, `MoneyInput.tsx`, `DateInput.tsx` (3);<br>• record pages (3): `RecordPage.tsx` (the frame, its sections, and what shows while there's no record), `DetailList.tsx`, `AlertPill.tsx` |
+| `src/features/organizations/` | `organization.ts` (its types and the DEL-1 wording for an organization), `queries.ts` (its hooks for loading and saving), `OrganizationsPage.tsx` and `OrganizationForm.tsx`, then `OrganizationPage.tsx`, `DeleteOrganizationDialog.tsx` and `Website.tsx` (3) |
+| `src/features/contacts/` | `contact.ts` (types, full name, sort key, statuses and their colors, delete wording), `queries.ts`, `StatusBadge.tsx`, `ContactsPage.tsx` and `ContactForm.tsx`, then `ContactPage.tsx`, `ContactList.tsx`, `DeleteContactDialog.tsx` and `Email.tsx` (3) |
+| `src/features/deals/` | `deal.ts`: the types, the delete wording, and the stage table, matching the backend's, with each stage's color, tint and text color on its fill (5.2). `queries.ts`, with the `['deals']` list the table and the board share. `StageBadge.tsx`, `LatePill.tsx`, `NewDealButton.tsx`, `DealsPage.tsx` and `DealForm.tsx`, then `DealPage.tsx`, `StageBar.tsx`, `ReopenDialog.tsx`, `CloseDealDialog.tsx`, `DealList.tsx` and `DeleteDealDialog.tsx` (3) |
+| `src/features/activities/` (3) | `activity.ts` (types, icons and their colors, delete wording), `queries.ts`, `ActivityFields.tsx` (the fields the form and the dialog share), `ActivityForm.tsx`, `ActivityDialog.tsx`, `Timeline.tsx` and `TimelineEntry.tsx` |
 | `src/features/pipeline/` (4) | `PipelinePage.tsx`, `BoardHeader.tsx`, `Column.tsx`, `ColumnHeader.tsx` and `DealCard.tsx`. Also:<br>• `board.ts`: `applyMove` and the board totals, for the immediate update on a move;<br>• `keyboard.ts`, which moves a card by column and place;<br>• `announcements.ts`, for the screen reader;<br>• `KeyHint.tsx`, the key hints at the bottom of the screen |
 | `src/features/dashboard/` (5) | `DashboardPage.tsx` (only a title until phase 5), `queries.ts`, and `range.ts`, the date range choices kept in the page address. The panels: `DateRange.tsx`, `RevenuePanel.tsx`, `RevenueChart.tsx`, `WonLostChart.tsx`, `WinRateBar.tsx`, `PipelineToday.tsx`, `FunnelRibbon.tsx`, `FollowUps.tsx` and `RecentActivity.tsx`. Also `ChartTable.tsx`, the hidden table of a chart's figures |
 | `src/test/` | `setup.ts`: Testing Library's matchers, and the browser features jsdom lacks. `app.tsx`: renders a component as the app does, with a made-up server |
@@ -132,7 +132,7 @@ These fill gaps in the spec, so every phase builds the same thing:
    This is how the backend tells "a probability set in the same save" apart from one left alone.
 4. **A deal can be created at any stage.** The form offers all six, and the Won and Lost columns have "Add deal" too (PIPE-4). Creating a deal at Won makes its main contact a customer (RULE-5), but adds no stage change. Its furthest stage is the stage it was created at, or New for a deal created at Lost.
 5. **Rounding:** expected revenue is `(value_cents × probability + 50) // 100`, so halves round up. The backend and `features/pipeline/board.ts` compute it the same way. The average deal won rounds the same way. Percentages round to whole numbers.
-6. **A move replies with `{deal, promoted_contact}`.** The message can then say "Website redesign won. Maria Chen is now a customer." The page then loads the deals again.
+6. **A move replies with `{deal, promoted_contact}`.** The message can then say "Website redesign won. Maria Chen is now a customer." The page then loads the deals again. Creating or editing a deal replies with the deal and the same `promoted_contact`, for the form's message.
 7. **Day counts come from the backend.** Follow-ups carry `days` (negative when overdue) and deals carry `days_late`, so the browser only formats them. The browser's own date is used only for the dashboard's date line and the range choices.
 8. **Sample data** reuses the fictional organizations, people and deal names of the mockups (`docs/mockups/shared/mock-data.js`), so the app matches the chosen mockup:
    - Organizations, contacts and deals are written by hand, with their dates as days before or after today.
@@ -176,7 +176,7 @@ Choices 13 and 14 came from that review, and the spec now says the same (Decisio
 4. **API:** `crm/organizations.py`, `crm/contacts.py`, `crm/deals.py` (with move and delete-impact) and `crm/activities.py` (with the timelines). Each holds its own routes, request and reply models, and queries. Replies follow spec 4.3, plus these fields:
    - **organizations:** `contact_count`, `open_deal_count` and `open_value_cents`;
    - **contacts:** `name` and `organization_name`;
-   - **deals:** `organization_name`, `main_contact_name`, `expected_cents`, `late`, `days_late`, `position` and `furthest_stage`;
+   - **deals:** `organization_name`, `main_contact_name`, `main_contact_is_customer` (3), `expected_cents`, `late`, `days_late`, `position` and `furthest_stage`;
    - **websites:** a website saved without `https://` gets it (ORG-4).
 5. **Dashboard:** `crm/dashboard.py`, with `GET /api/dashboard` in one reply shaped like this:
 
@@ -299,9 +299,9 @@ Choices 13 and 14 came from that review, and the spec now says the same (Decisio
 
 ### Phase 3: Record pages, activities and timelines
 
-**Status:** Not started
+**Status:** Done (2026-12-16)
 
-**Read first:** spec 2.3 (DEL-5), ORG-3, CON-4, DEAL-5, DEAL-7 and 2.9, then 4.4, the record pages in 5.4, and the stage bar and timeline entry in 5.5.
+**Read first:** spec 2.3 (DEL-5), ORG-3, CON-4, DEAL-5, DEAL-7, DEAL-8 and 2.9, then 4.4, the record pages in 5.4, and the stage bar and timeline entry in 5.5.
 
 **Build:**
 
@@ -317,15 +317,31 @@ Choices 13 and 14 came from that review, and the spec now says the same (Decisio
 3. **On the deal page:**
    - Its expected revenue.
    - `StageBar`, with each segment a button such as "Move to Proposal".
-   - `ReopenDialog` (DEAL-7), with the focus on the date.
+   - `ReopenDialog` (DEAL-7), with the focus on the date, and `CloseDealDialog` (DEAL-8), with the focus on Cancel.
    - The message after a win, which names the contact who became a customer.
-4. **Tests:** E-11 to E-17; the activity part of F-7; the phase 3 parts of E-34 to E-36.
+4. **Tests:** E-11 to E-17 and E-41; B-44 and B-45; F-19, F-20 and the activity part of F-7; the phase 3 parts of E-34 to E-36.
 
 **Done when:**
 
 - `npm test` passes.
 - Every record page has been checked by eye against the brand.
 - `docs/STATUS.md` is updated.
+
+**What building it settled:**
+
+- **Overdue** comes from the backend, as late does (spec 4.1): each activity in a timeline has an `overdue` flag. The browser never compares a follow-up's date with its own today.
+- **The stage bar** runs across the page, above the two panels. It moves a deal through `POST /api/deals/{id}/move` with index 0. That reply names the contact who became a customer, and index 0 is the top of the column, as RULE-8 asks.
+- **Messages after a move:** "Website redesign moved to Negotiation.", or "Website redesign won." followed by the new customer. `describeMove` in `deal.ts` writes them, so the board can use the same ones.
+- **Won and Lost ask first (DEAL-8, the student's decision on 2026-12-16).** `CloseDealDialog` names the main contact only when the win would make them a customer, which each deal's `main_contact_is_customer` says. If the move fails, the dialog stays open and says so.
+- **The deal form names a new customer too (the student's decision on 2026-12-16):** "Deal saved. Maria Chen is now a customer." "Add deal" in the Won column will use the same form.
+- **When** shows the time now and keeps up with it while the page stays open. If the user leaves it alone, the server sets the time, to the second. The box only holds minutes, which would put a new activity below something else from the same minute.
+- **Editing an activity** leaves its time alone unless it's changed, for the same reason. Taking away the follow-up date also takes away Done, so a date given later starts a new follow-up.
+- **Deals on another record's page** list the open ones first, by close date, then the latest closed.
+- **Deleting from a record's page** replaces that page in the browser's history, so Back doesn't lead to a record that's gone.
+- **Log activity** is a white button, which keeps New deal as the page's one Sea Green button. The student confirmed this on 2026-12-16.
+- **Date boxes** take years of four digits only (`DateInput.tsx`). A fifth digit used to crash the page, in phase 2's deal form too.
+- **The "…" menu** opens its dialog once it has closed, so the focus can return to its button. It isn't modal, because Radix's modal menu hides the page from screen readers while its buttons can still take the focus.
+- **Messages** at the bottom right now use the brand's font, and one about a failure has a Raspberry icon.
 
 ### Phase 4: The pipeline
 
@@ -351,7 +367,7 @@ Start with the keyboard move and its tests (E-26, E-27), before any styling. It'
    1. `applyMove` updates the `['deals']` cache at once, so every total changes immediately.
    2. The page sends `POST /api/deals/{id}/move`.
    3. If it fails, the card goes back and the message from PIPE-7 shows. If it succeeds, the page loads the deals again.
-   4. A Won or Lost deal dropped in an open column opens `ReopenDialog` first. Cancel puts the card back.
+   4. A Won or Lost deal dropped in an open column opens `ReopenDialog` first, and a deal from another column dropped in Won or Lost opens `CloseDealDialog` first (DEAL-8). Cancel puts the card back. The cache changes only once the dialog is confirmed.
 5. **The board's look:**
    - The Midnight header band with the board's totals, and six tinted columns.
    - `ColumnHeader` as in 5.5, with its text color from `features/deals/deal.ts`.
@@ -495,6 +511,8 @@ Most tests use a small dataset made for the test, with today fixed at 2026-12-15
 | B-41 | `crm/test_sample_data.py` | Loading twice with the same today gives the same data. With another today, it gives the same data, shifted | SAMPLE-4 |
 | B-42 | `test_seed.py` | A new database is created and filled on start-up. An existing one is left as it is | RUN-2 |
 | B-43 | `test_seed.py` | The seed command copies the database to its backup file, replacing an earlier copy, then replaces all the data with the sample data. The copy holds the data from before | RUN-3 |
+| B-44 | `crm/test_activities.py` | An activity in a timeline is overdue from the day after its follow-up date, and not once it's done | ACT-4 |
+| B-45 | `crm/test_deal_rules.py` | The reply to creating or editing a deal names a contact who became a customer, and nobody when the contact already was one. Each deal says whether its main contact is a customer | RULE-5, FMT-4 |
 
 ### Frontend unit tests (Vitest, beside the code, time zone America/Los_Angeles)
 
@@ -503,7 +521,7 @@ File names are under `frontend/src/`.
 | ID | File | Test | Covers | Phase |
 |---|---|---|---|---|
 | F-1 | `lib/format.test.ts` | Money as "$1,234.56" and "$0.00"; axis amounts as "$40K", "$120K" and "$1.2M"; probabilities as "50%" | FMT-2 | 2 |
-| F-2 | `lib/format.test.ts` | Dates as "Dec 15, 2026" and "Dec 15, 2026, 2:30 PM". A date-only value keeps its day in a time zone behind UTC | FMT-1, FMT-3 | 2 |
+| F-2 | `lib/format.test.ts` | Dates as "Dec 15, 2026" and "Dec 15, 2026, 2:30 PM". A date-only value keeps its day in a time zone behind UTC. A date and time box gets local time, and is read back into UTC | FMT-1, FMT-3 | 2, 3 |
 | F-3 | `lib/format.test.ts` | Days away as "Today", "In 1 day", "In 3 days", "1 day overdue" and "5 days overdue". Months as "Mar 2026" and "Mar" | FMT-1, DASH-7 | 2 |
 | F-4 | `lib/format.test.ts` | "1234.56", "1,234.56" and "1234" become cents. "abc", "-5" and "1.234" are refused | 5.5 Forms, FMT-5 | 2 |
 | F-5 | `features/contacts/contact.test.ts` | Full names with and without a last name. Sorting goes by last name, then first name; a contact with only a first name sorts by it | CON-2 | 2 |
@@ -520,6 +538,8 @@ File names are under `frontend/src/`.
 | F-16 | `features/dashboard/FunnelRibbon.test.tsx` | Given two different sets of funnel figures, the drawing follows each: bar heights follow value, the bands show the share, and the labels show stage, value and count. The hidden table lists the figures | DASH-6, A11Y-5 | 5 |
 | F-17 | `features/dashboard/RevenuePanel.test.tsx` | A win rate of 18 out of 26 shows 69%. A range with no wins shows "None yet" | DASH-3 | 5 |
 | F-18 | `features/contacts/ContactForm.test.tsx` | An email that doesn't look like one shows "Enter an email address like name@example.com." under the field. An empty email is accepted, and Phone takes any text | CON-5, FMT-5 | 2 |
+| F-19 | `features/deals/deal.test.ts` | Deals on another record's page list the open ones first, by close date, then the latest closed. The messages after a move and after saving the form name a new customer. The dialog before a move to Won names the main contact only when the win makes them a customer | ORG-3, CON-4, DEAL-8, FMT-4 | 3 |
+| F-20 | `features/activities/ActivityForm.test.tsx` | Logging an activity:<br>• it starts as a note, now, and an untouched time is left to the server;<br>• a time given is saved in UTC;<br>• errors show under their fields.<br>Editing one saves only what changed, and taking away the follow-up date takes away Done | ACT-1, ACT-2, FMT-3, FMT-5 | 3 |
 
 ### End-to-end tests (Playwright, installed Chrome, `e2e/`)
 
@@ -533,38 +553,39 @@ File names are under `frontend/src/`.
 | E-6 | `contacts.spec.ts` | Contacts:<br>• add a lead with a first and last name;<br>• filter by Lead, Qualified and Customer, with their counts;<br>• sorting by name goes by last name;<br>• edit, then delete: their deals stay and their activities go | TBL-2, TBL-3, CON-1 to CON-3, DEL-3 | 2, 3 | 2 |
 | E-7 | `deals.spec.ts` | Deals open on Open, earliest close date first. Late deals come first, with the Late badge and the date in Raspberry ink | DEAL-2, DEAL-4, SAMPLE-2 | 4 | 2 |
 | E-8 | `deals.spec.ts` | The All, Won, Lost and stage filters each show the right deals | DEAL-3 | 3 | 2 |
-| E-9 | `deals.spec.ts` | A deal can be added, edited and deleted; changing its stage fills in the probability. The message after saving says "Deal saved." The delete dialog counts its activities and stage history | TBL-3, TBL-4, DEAL-1, DEAL-6, RULE-2, DEL-1, DEL-4, FMT-4 | 2 | 2 |
+| E-9 | `deals.spec.ts` | A deal can be added, edited and deleted; changing its stage fills in the probability. The message after saving says "Deal saved.", and names a contact who became a customer. The delete dialog counts its activities and stage history | TBL-3, TBL-4, DEAL-1, DEAL-6, RULE-2, DEL-1, DEL-4, FMT-4, RULE-5 | 2 | 2 |
 | E-10 | `deals.spec.ts` | With more than 50 organizations, the table shows "1–50 of …", and Next and Previous work | TBL-7 | 2 | 2 |
 | E-11 | `records.spec.ts` | Each record page lists its linked records, and every link works:<br>• an organization's page lists its contacts and deals;<br>• a contact's page shows their organization and deals;<br>• a deal's page shows its organization and main contact | TBL-4, ORG-3, CON-4, DEAL-5 | 3 | 3 |
 | E-12 | `records.spec.ts` | Deleting from a record's page goes back to its table with a message. The deleted record's address says it doesn't exist | DEL-5, FMT-4, spec 4.4 | 2 | 3 |
 | E-13 | `activities.spec.ts` | A note logged on a contact shows first in their timeline | ACT-1, ACT-5 | 5 | 3 |
 | E-14 | `activities.spec.ts` | A call logged on a deal shows in the deal's, its main contact's and its organization's timelines, once in each | ACT-5 | 5 | 3 |
 | E-15 | `activities.spec.ts` | An activity can be edited and deleted | ACT-2, DEL-1 | 5 | 3 |
-| E-16 | `activities.spec.ts` | On the deal page's stage bar:<br>• a move adds "Moved from Proposal to Negotiation" to the timeline;<br>• moving to Won says the main contact is now a customer;<br>• reopening asks for a close date | DEAL-5, DEAL-7, RULE-3, RULE-5, FMT-4 | 4, 5 | 3 |
+| E-16 | `activities.spec.ts` | On the deal page's stage bar:<br>• a move adds "Moved from Proposal to Negotiation" to the timeline;<br>• moving to Won or Lost asks first, and Cancel leaves the deal where it was;<br>• after a win, the message says the main contact is now a customer;<br>• reopening asks for a close date, and Cancel leaves the deal where it was;<br>• a move that can't be saved says so | DEAL-5, DEAL-7, DEAL-8, RULE-3, RULE-5, FMT-4 | 4, 5 | 3 |
 | E-17 | `activities.spec.ts` | An overdue follow-up shows its Overdue marker. Its Done checkbox ticks and unticks | ACT-3, ACT-4 | 5 | 3 |
 | E-18 | `pipeline.spec.ts` | Dragging a card to another column changes its stage and probability, on the card and in the deals table | PIPE-2, RULE-1 | 4 | 4 |
 | E-19 | `pipeline.spec.ts` | Column and board totals change as soon as the card drops, while the test holds back the server's reply | PIPE-3, RULE-6 | 4 | 4 |
-| E-20 | `pipeline.spec.ts` | A card dragged to Won takes today's date, and its main contact becomes a customer | RULE-4, RULE-5 | 4 | 4 |
+| E-20 | `pipeline.spec.ts` | A card dragged to Won asks first. Cancel puts it back. Confirmed, it takes today's date, and its main contact becomes a customer | DEAL-8, RULE-4, RULE-5 | 4 | 4 |
 | E-21 | `pipeline.spec.ts` | A card dropped higher or lower in its own column, or in the middle of another, stays there after a refresh | RUN-4, PIPE-2, RULE-8 | 4 | 4 |
 | E-22 | `pipeline.spec.ts` | Dragging a Won card to an open column asks for a close date. Cancel puts it back, and confirming moves it | DEAL-7 | 4 | 4 |
 | E-23 | `pipeline.spec.ts` | Add deal in the Proposal column opens the form with Proposal chosen. The new card is at the top, at 50% | PIPE-4, RULE-8 | 4 | 4 |
 | E-24 | `pipeline.spec.ts` | Late cards show "N days late". Clicking a card opens the deal | DEAL-4, PIPE-5 | 4 | 4 |
 | E-25 | `pipeline.spec.ts` | When the move fails, the card goes back and the message says "Couldn't move the deal. Try again." | PIPE-7, FMT-4 | 4 | 4 |
 | E-26 | `pipeline-keyboard.spec.ts` | With the keyboard alone:<br>• Tab to a card, then Space, → twice, ↓ and Space moves it;<br>• the live region says each sentence of 5.7;<br>• the move is still there after a refresh | PIPE-6, A11Y-2 | 4, 8 | 4 |
-| E-27 | `pipeline-keyboard.spec.ts` | Escape puts the card back, and Enter opens the deal. Reopening with the keyboard opens the dialog with the focus on the date | PIPE-5, PIPE-6, DEAL-7 | 4, 8 | 4 |
+| E-27 | `pipeline-keyboard.spec.ts` | Escape puts the card back, and Enter opens the deal. Reopening with the keyboard opens the dialog with the focus on the date, and a drop in Won or Lost opens its dialog with the focus on Cancel | PIPE-5, PIPE-6, DEAL-7, DEAL-8 | 4, 8 | 4 |
 | E-28 | `dashboard.spec.ts` | The dashboard opens on Last 12 months. Both charts' tables have 12 months, and the figures show | DASH-2, DASH-3, DASH-5, A11Y-5 | 6 | 5 |
 | E-29 | `dashboard.spec.ts` | A deal created in the test and won on the pipeline raises revenue won and deals won by that deal, and the funnel's New and Won counts by one, with no refresh | DASH-3, DASH-6, DASH-9, RULE-7 | 6 | 5 |
 | E-30 | `dashboard.spec.ts` | Choosing Last year, then a custom range, changes the results and the funnel, and keeps the range in the address. Today's figures stay the same | DASH-2, DASH-6 | 6 | 5 |
 | E-31 | `dashboard.spec.ts` | A follow-up due in 3 days shows "In 3 days", after the overdue ones. Ticking Done removes it | ACT-3, DASH-7, DASH-9 | 5, 6 | 5 |
 | E-32 | `dashboard.spec.ts` | The stage blocks match the board's open column headers. Recent activity shows the latest stage change first | DASH-4, DASH-8 | 6 | 5 |
 | E-33 | `dashboard.spec.ts` | The keyboard reaches the chart points and funnel bars, and shows their tooltips | A11Y-2, A11Y-5 | 8 | 5 |
-| E-34 | `accessibility.spec.ts` | axe finds no WCAG AA problems, contrast included. Each phase adds the pages it builds:<br>• phase 2: the three tables, a late deal's row under the pointer, an open form with errors and an open delete dialog;<br>• phase 3: the three record pages;<br>• phase 4: the pipeline;<br>• phase 5: the dashboard | A11Y-1, A11Y-4 | 7, 8 | 2, 3, 4, 5 |
-| E-35 | `accessibility.spec.ts` | With the keyboard alone:<br>• phase 2: a deal is added, edited and deleted; the delete dialog opens on Cancel; Escape closes dialogs and the focus goes back;<br>• phase 3: an activity is logged and a deal is moved with the stage bar | A11Y-2, A11Y-3, DEL-1 | 8 | 2, 3 |
+| E-34 | `accessibility.spec.ts` | axe finds no WCAG AA problems, contrast included. Each phase adds the pages it builds:<br>• phase 2: the three tables, a late deal's row under the pointer, an open form with errors and an open delete dialog;<br>• phase 3: the three record pages, a missing record, and a late deal with an overdue follow-up, at every stage, with its menu and dialog open;<br>• phase 4: the pipeline;<br>• phase 5: the dashboard | A11Y-1, A11Y-4 | 7, 8 | 2, 3, 4, 5 |
+| E-35 | `accessibility.spec.ts` | With the keyboard alone:<br>• phase 2: a deal is added, edited and deleted; the delete dialog opens on Cancel; Escape closes dialogs and the focus goes back;<br>• phase 3: an activity is logged, marked done and opened from its menu, and a deal is moved and reopened with the stage bar; the focus goes back each time | A11Y-2, A11Y-3, DEL-1 | 8 | 2, 3 |
 | E-36 | `accessibility.spec.ts` | At 1024 px wide, no page scrolls sideways except the board. Each phase adds the pages it builds | A11Y-7 | 8 | 2, 3, 4, 5 |
 | E-37 | `accessibility.spec.ts` | With reduced motion asked for, nothing animates:<br>• phase 2: dialogs;<br>• phase 4: cards settling after a drop;<br>• phase 5: the charts drawing | A11Y-6 | 8 | 2, 4, 5 |
 | E-38 | `reset.spec.ts` | After a new organization is added, `npm run seed` on the test database brings back the sample data | RUN-3 | 2 | 5 |
 | E-39 | `pipeline.spec.ts` | The board has six columns in this order: New, Qualified, Proposal, Negotiation, Won and Lost. Each column has as many cards as the deals table counts at that stage, so every deal is on the board | PIPE-1 | 4 | 4 |
 | E-40 | `organizations.spec.ts` | The Industry field suggests the industries already in use. A website typed as `brightline.example` is saved as `https://brightline.example`, and its link opens in a new tab | ORG-1, ORG-4 | 2 | 2 |
+| E-41 | `deals.spec.ts` | A year of more than four digits can't be typed in a date box, which would crash the page | DEAL-1, FMT-1 | 2 | 3 |
 
 The guard in `fixtures.ts` checks two things in every test: no request leaves the computer (RUN-5), and the console has no errors (criterion 9).
 
@@ -589,10 +610,10 @@ The success criteria ask for things no test can show. These are done by a person
 | Criterion in `docs/intent.md` | Tests | Checks by hand |
 |---|---|---|
 | 1. One command, dashboard, sample data | E-1, E-2, E-3, B-39, B-42 | H-1, H-2, H-4 |
-| 2. Add, find, sort, edit, delete; kept; reset | E-4, E-5, E-6, E-9, E-10, E-12, E-38, E-40, B-3, B-18 to B-24, B-43, F-7, F-12 to F-14, F-18 | H-3 |
-| 3. Filters and linked records | E-6, E-8, E-11 | |
-| 4. Pipeline moves, rules, totals, late deals | E-7, E-16, E-18 to E-27, E-39, B-4 to B-17, F-9 to F-11 | |
-| 5. Activities, follow-ups, timelines | E-13 to E-17, E-31, B-25 to B-29, B-36 | |
+| 2. Add, find, sort, edit, delete; kept; reset | E-4, E-5, E-6, E-9, E-10, E-12, E-38, E-40, E-41, B-3, B-18 to B-24, B-43, F-7, F-12 to F-14, F-18 | H-3 |
+| 3. Filters and linked records | E-6, E-8, E-11, F-19 | |
+| 4. Pipeline moves, rules, totals, late deals | E-7, E-16, E-18 to E-27, E-39, B-4 to B-17, B-45, F-9 to F-11, F-19 | |
+| 5. Activities, follow-ups, timelines | E-13 to E-17, E-31, B-25 to B-29, B-36, B-44, F-20 | |
 | 6. Dashboard figures and date range | E-28 to E-33, B-30 to B-38, F-8, F-16, F-17 | |
 | 7. Sharp, on brand, stunning dashboard | E-34 | H-5 |
 | 8. AA contrast, keyboard, Chrome and Edge | E-26, E-27, E-33 to E-37, F-6 | H-6, H-7 |
@@ -635,25 +656,26 @@ Every phase runs a test of each requirement it builds, apart from these exceptio
 | DEL-5 | 3 | — | E-12 | — |
 | ORG-1 | 1, 2 | B-19 | E-4, E-40 | — |
 | ORG-2 | 1, 2 | B-21 | E-4 | — |
-| ORG-3 | 3 | — | E-11 | — |
+| ORG-3 | 3 | F-19 | E-11 | — |
 | ORG-4 | 1, 2 | B-20 | E-40 | — |
 | CON-1 | 1, 2 | B-19 | E-6 | — |
 | CON-2 | 1, 2 | B-21, F-5, F-12 | E-6 | — |
 | CON-3 | 2 | — | E-6 | — |
-| CON-4 | 3 | — | E-11 | — |
+| CON-4 | 3 | F-19 | E-11 | — |
 | CON-5 | 1, 2 | B-19, F-18 | — | — |
-| DEAL-1 | 1, 2 | B-19 | E-9 | — |
+| DEAL-1 | 1, 2 | B-19 | E-9, E-41 | — |
 | DEAL-2 | 2 | — | E-7 | — |
 | DEAL-3 | 2 | — | E-8 | — |
 | DEAL-4 | 1, 2, 4 | B-22 | E-7, E-24 | — |
 | DEAL-5 | 3 | — | E-11, E-16 | — |
 | DEAL-6 | 2 | F-15 | E-9 | — |
 | DEAL-7 | 1, 2, 3, 4 | B-8, B-16, F-15 | E-16, E-22, E-27 | — |
+| DEAL-8 | 3, 4 | F-19 | E-16, E-20, E-27 | — |
 | RULE-1 | 1 | B-4, B-14, F-6, F-9 | E-18 | — |
 | RULE-2 | 1 | B-5, B-14 | E-9 | — |
 | RULE-3 | 1 | B-6, B-14 | E-16 | — |
 | RULE-4 | 1 | B-7, B-8, B-14, F-9 | E-20 | — |
-| RULE-5 | 1 | B-9, B-14, B-16, B-40 | E-16, E-20 | — |
+| RULE-5 | 1, 3 | B-9, B-14, B-16, B-40, B-45 | E-9, E-16, E-20 | — |
 | RULE-6 | 1 | B-10 | E-19 | — |
 | RULE-7 | 1 | B-11, B-40 | E-29 | — |
 | RULE-8 | 1 | B-12, F-9 | E-21, E-23 | — |
@@ -664,10 +686,10 @@ Every phase runs a test of each requirement it builds, apart from these exceptio
 | PIPE-5 | 4 | — | E-24, E-27 | — |
 | PIPE-6 | 4 | F-11 | E-26, E-27 | H-7 |
 | PIPE-7 | 4 | — | E-25 | — |
-| ACT-1 | 1, 3 | B-19 | E-13 | — |
-| ACT-2 | 1, 3 | B-18 | E-15 | — |
+| ACT-1 | 1, 3 | B-19, F-20 | E-13 | — |
+| ACT-2 | 1, 3 | B-18, F-20 | E-15 | — |
 | ACT-3 | 1, 3 | B-25 | E-17, E-31 | — |
-| ACT-4 | 1, 3 | B-36 | E-17 | — |
+| ACT-4 | 1, 3 | B-36, B-44 | E-17 | — |
 | ACT-5 | 1, 3 | B-26, B-27, B-28, B-29 | E-13, E-14 | — |
 | DASH-1 | 2, 5 | — | E-1 | — |
 | DASH-2 | 1, 5 | B-30, B-38, F-8 | E-28, E-30 | — |
@@ -682,14 +704,14 @@ Every phase runs a test of each requirement it builds, apart from these exceptio
 | SAMPLE-2 | 1 | B-39 | E-1, E-7 | — |
 | SAMPLE-3 | 1 | B-40 | E-1 | — |
 | SAMPLE-4 | 1 | B-41 | — | — |
-| FMT-1 | 2 | F-2, F-3 | — | — |
+| FMT-1 | 2, 3 | F-2, F-3 | E-41 | — |
 | FMT-2 | 2 | F-1 | — | — |
-| FMT-3 | 2 | F-2 | — | — |
-| FMT-4 | 2, 3, 4 | — | E-9, E-12, E-16, E-25, for particular messages | H-9, for the wording rule |
-| FMT-5 | 2 | F-4, F-15, F-18 | — | — |
-| A11Y-1 | 2, 5 | F-6 | E-34 | — |
+| FMT-3 | 2, 3 | F-2, F-20 | — | — |
+| FMT-4 | 2, 3, 4 | B-45, F-19 | E-9, E-12, E-16, E-25, for particular messages | H-9, for the wording rule |
+| FMT-5 | 2, 3 | F-4, F-15, F-18, F-20 | — | — |
+| A11Y-1 | 2, 3, 4, 5 | F-6 | E-34 | — |
 | A11Y-2 | 2, 3, 4, 5 | — | E-26, E-33, E-35 | — |
-| A11Y-3 | 2 | — | E-35 | — |
+| A11Y-3 | 2, 3 | — | E-35 | — |
 | A11Y-4 | 2 | F-13 | E-2, E-34 | — |
 | A11Y-5 | 5 | F-16 | E-28, E-33 | — |
 | A11Y-6 | 2, 4, 5 | — | E-37 | — |

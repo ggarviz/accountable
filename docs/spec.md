@@ -17,7 +17,7 @@ These are the concerns from the first draft and the other choices settled in the
 9. **Contact names:** separate First name and Last name fields.
 10. **Deals table:** it opens on Open deals, earliest close date first.
 11. **Bar chart:** deals won and lost per month, side by side.
-12. **Deal page:** a stage bar moves the deal in one click.
+12. **Deal page:** a stage bar moves the deal in one click. Moving to Won or Lost asks first (Decision 21).
 13. **Long tables:** pages of 50 rows.
 14. **Sample data:** medium size (SAMPLE-1).
 15. **New deals on the board:** they go at the top of their column.
@@ -29,6 +29,7 @@ These are the concerns from the first draft and the other choices settled in the
 18. **Code layout (review of the plan, 2026-12-15):** code is grouped by business area, with shared code that knows nothing about the CRM (4.1), so that new areas of the Business OS can be added beside it. The MVP has no database migrations; the first change to a table after real data exists adds one (3).
 19. **From building phase 1 (2026-12-15):** what every area's routes share lives in `backend/api.py`, beside the other shared modules (4.1): a database connection per request, the 404 and 422 replies, and the text fields. FastAPI's `/docs` and `/redoc` pages are turned off, because they load their scripts from the internet (RUN-5).
 20. **From building phase 2 (2026-12-16):** hovered table rows use the page background in place of Lane, because links and late dates on Lane fall below AA contrast (5.2, A11Y-1). The student also confirmed two choices: the tables' search leaves out stages and statuses, which have their filters (TBL-1), and dates are typed in the browser's own date box, with the date in the app's format below it (FMT-1).
+21. **From building phase 3 (2026-12-16):** moving a deal to Won or Lost, with the stage bar or on the pipeline, asks for confirmation first (DEAL-8). A slip would otherwise lose the deal's close date and make its main contact a customer. The deal form doesn't ask, because Save already confirms it, and its message names a new customer as a move's does (FMT-4).
 
 ## 1. Scope
 
@@ -103,6 +104,7 @@ These apply to the Organizations, Contacts and Deals tables.
 - **DEAL-5** The deal's page shows its details, its expected revenue, links to its organization and main contact, a stage bar to move it to another stage (5.5), a form to log an activity, and its timeline (ACT-5).
 - **DEAL-6** In the deal form, choosing a stage fills in that stage's probability, which the user can then change.
 - **DEAL-7** Reopening a deal: when a Won or Lost deal is moved to an open stage on the pipeline or with the stage bar, a dialog asks for its new expected close date, with 30 days from today filled in: "Reopen Website redesign. When do you expect it to close?", with the buttons Cancel and "Move to Proposal". Cancel leaves the deal where it was. In the deal form, changing the stage from Won or Lost to an open stage fills in the close date with 30 days from today, which the user can change.
+- **DEAL-8** Closing a deal: when a deal is moved to Won or Lost on the pipeline or with the stage bar, a dialog asks first: "Move Website redesign to Won?", with the buttons Cancel and "Move to Won". It says that the close date will be today and, when the move would make the main contact a customer, names them: "Its close date will be today, and Maria Chen will become a customer." Cancel leaves the deal where it was. The deal form doesn't ask.
 
 ### 2.7 Deal rules (RULE)
 
@@ -120,8 +122,8 @@ These apply however a deal changes: from the form, the pipeline or the stage bar
 ### 2.8 Pipeline (PIPE)
 
 - **PIPE-1** One column per stage, in order: New, Qualified, Proposal, Negotiation, Won, Lost. Every deal is on the board.
-- **PIPE-2** Dragging a card to another column changes its stage (RULE-1 to RULE-5). Dragging within a column changes its place. A card can be dropped anywhere in a column and stays where it was dropped, also after a refresh. Dropping a Won or Lost deal in an open column first asks for its new close date (DEAL-7).
-- **PIPE-3** The board's header shows the total value, the expected revenue and the number of the deals still open. Each column's header shows its number of deals, its total value and its expected revenue. All of these change as soon as a card is dropped, before the server replies.
+- **PIPE-2** Dragging a card to another column changes its stage (RULE-1 to RULE-5). Dragging within a column changes its place. A card can be dropped anywhere in a column and stays where it was dropped, also after a refresh. Dropping a Won or Lost deal in an open column first asks for its new close date (DEAL-7), and dropping a deal from another column in Won or Lost first asks for confirmation (DEAL-8).
+- **PIPE-3** The board's header shows the total value, the expected revenue and the number of the deals still open. Each column's header shows its number of deals, its total value and its expected revenue. All of these change as soon as a card is dropped, before the server replies, or once the dialog is confirmed when the drop opens one (DEAL-7, DEAL-8).
 - **PIPE-4** Each column has an "Add deal" button that opens the deal form with that column's stage already chosen.
 - **PIPE-5** Clicking a card, or pressing Enter on it, opens the deal's page.
 - **PIPE-6** Moving a card works with the keyboard alone (5.7). A screen reader hears where the card is picked up, where it is while it moves, and where it's dropped.
@@ -163,7 +165,7 @@ These apply however a deal changes: from the form, the pipeline or the stage bar
 - **FMT-1** The interface is in US English. Dates look like "Dec 15, 2026", and dates with a time like "Dec 15, 2026, 2:30 PM". Months on charts look like "Mar 2026", or "Mar" on the axis.
 - **FMT-2** Amounts always show their currency: "$1,234.56". Chart axis labels may shorten them to "$40K"; tooltips show the full amount. Probabilities look like "50%".
 - **FMT-3** Times are the computer's local time. "Today" is the computer's local date.
-- **FMT-4** Labels are short and plain, with no jargon and no exclamation marks. Messages after an action are one short sentence: "Deal saved." "Website redesign won. Maria Chen is now a customer."
+- **FMT-4** Labels are short and plain, with no jargon and no exclamation marks. Messages after an action are one short sentence: "Deal saved." "Website redesign won." When a contact becomes a customer, a second one names them: "Maria Chen is now a customer." This applies to a move and to the deal form.
 - **FMT-5** Form errors show under their field in plain words: "Enter a name." "Enter an amount of zero or more." "Enter an email address like name@example.com."
 
 ### 2.13 Accessibility and browsers (A11Y)
@@ -307,7 +309,7 @@ All bodies are JSON. Amounts are in cents (`value_cents`), and the frontend form
 | `GET /api/organizations/{id}/delete-impact` | The counts for the delete dialog |
 | `GET /api/organizations/{id}/timeline` | Its timeline (ACT-5) |
 | `GET`, `POST /api/contacts`; `GET`, `PATCH`, `DELETE /api/contacts/{id}`; `GET /api/contacts/{id}/delete-impact`; `GET /api/contacts/{id}/timeline` | The same for contacts. Each contact includes `name`, the full name worked out from first and last name, and their organization's name. One contact includes their organization and deals. |
-| `GET`, `POST /api/deals`; `GET`, `PATCH`, `DELETE /api/deals/{id}`; `GET /api/deals/{id}/delete-impact`; `GET /api/deals/{id}/timeline` | The same for deals. Each deal includes its organization and main contact names, expected revenue, late flag and position. |
+| `GET`, `POST /api/deals`; `GET`, `PATCH`, `DELETE /api/deals/{id}`; `GET /api/deals/{id}/delete-impact`; `GET /api/deals/{id}/timeline` | The same for deals. Each deal includes its organization and main contact names, whether that contact is a customer, expected revenue, late flag and position. The replies to `POST` and `PATCH` also name a contact who became a customer (RULE-5). |
 | `POST /api/deals/{id}/move` | Body `{stage, index, close_date}`: put the deal at place `index` in the `stage` column and renumber both columns, applying RULE-1 to RULE-5 if the stage changed. `close_date` is only used when a Won or Lost deal reopens (RULE-4). |
 | `POST /api/activities` | Create, with `contact_id` or `deal_id` |
 | `PATCH /api/activities/{id}` | Update, including `follow_up_done` |
@@ -440,7 +442,7 @@ No outlines on panels, no border on one edge of a panel, no line across the top 
 
 - Tab moves through the top bar, the page's controls, then its content. Enter opens links and presses buttons. Escape closes dialogs and menus.
 - In a table, the sort buttons in the headings, the name links and the row action buttons are all reachable with Tab.
-- On the pipeline, each card can be reached with Tab. Enter opens the deal. Space picks the card up. The arrow keys move it: left and right to other columns, up and down within a column. Space drops it, and Escape puts it back where it was. If the drop reopens a Won or Lost deal, the dialog in DEAL-7 opens with the focus on the date. A screen reader hears each step: "Picked up Website redesign, in Proposal, position 2 of 5." "Website redesign is over Negotiation, position 1 of 3." "Dropped Website redesign in Negotiation, position 1 of 3." "Move cancelled. Website redesign is back in Proposal."
+- On the pipeline, each card can be reached with Tab. Enter opens the deal. Space picks the card up. The arrow keys move it: left and right to other columns, up and down within a column. Space drops it, and Escape puts it back where it was. If the drop reopens a Won or Lost deal, the dialog in DEAL-7 opens with the focus on the date. If it moves a deal to Won or Lost, the dialog in DEAL-8 opens with the focus on Cancel. A screen reader hears each step: "Picked up Website redesign, in Proposal, position 2 of 5." "Website redesign is over Negotiation, position 1 of 3." "Dropped Website redesign in Negotiation, position 1 of 3." "Move cancelled. Website redesign is back in Proposal."
 - Charts follow A11Y-5. The date range control and the follow-up checkboxes work like any other control.
 
 ## 6. Testing

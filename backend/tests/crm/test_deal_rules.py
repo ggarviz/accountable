@@ -144,6 +144,29 @@ def test_b09_creating_a_deal_at_won_makes_the_main_contact_a_customer(api: Api):
     assert stage_changes(api, deal["id"]) == []
 
 
+def test_b45_saving_a_deal_names_the_contact_who_became_a_customer(api: Api):
+    """RULE-5, FMT-4: creating a deal at Won, moving it there with the form, and a new main contact on a won deal."""
+    maria = api.contact("Maria", last_name="Chen")
+    rosa = api.contact("Rosa", status="qualified")
+    grace = api.contact("Grace", last_name="Kim")
+
+    created = api.deal(stage="won", main_contact_id=maria["id"])
+    assert created["promoted_contact"] == {"id": maria["id"], "name": "Maria Chen"}
+
+    # Already a customer, so another win changes nothing.
+    assert api.deal(stage="won", main_contact_id=maria["id"])["promoted_contact"] is None
+
+    open_deal = api.deal(main_contact_id=rosa["id"])
+    assert (open_deal["promoted_contact"], open_deal["main_contact_is_customer"]) == (None, False)
+    won = api.patch(f"/deals/{open_deal['id']}", stage="won")
+    assert won["promoted_contact"] == {"id": rosa["id"], "name": "Rosa"}
+    assert won["main_contact_is_customer"] is True
+    assert api.deal()["main_contact_is_customer"] is None
+    assert api.patch(f"/deals/{open_deal['id']}", name="Renamed")["promoted_contact"] is None
+    with_grace = api.patch(f"/deals/{open_deal['id']}", main_contact_id=grace["id"])
+    assert with_grace["promoted_contact"] == {"id": grace["id"], "name": "Grace Kim"}
+
+
 def test_b09_losing_promotes_nobody_and_nothing_lowers_a_status(api: Api):
     """RULE-5."""
     lead = api.contact("Priya", last_name="Raman")

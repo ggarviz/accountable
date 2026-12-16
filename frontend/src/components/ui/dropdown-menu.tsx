@@ -4,7 +4,14 @@ import { DropdownMenu as DropdownMenuPrimitive } from 'radix-ui'
 
 import { floatingClass, floatingItemClass } from '@/components/ui/popover'
 
-const DropdownMenu = DropdownMenuPrimitive.Root
+/**
+ * Not modal, unlike Radix's default, which hides the whole page from screen readers while the menu is
+ * open, though its buttons can still take the focus.
+ */
+function DropdownMenu(props: React.ComponentProps<typeof DropdownMenuPrimitive.Root>) {
+  return <DropdownMenuPrimitive.Root modal={false} {...props} />
+}
+
 const DropdownMenuTrigger = DropdownMenuPrimitive.Trigger
 
 function DropdownMenuContent({

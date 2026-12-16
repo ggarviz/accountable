@@ -69,6 +69,8 @@ class ActivityEntry(BaseModel):
     occurred_at: datetime
     follow_up_date: date | None
     follow_up_done: bool
+    overdue: bool
+    """A follow-up that isn't done and whose date is before today (ACT-4)."""
     contact_id: int | None
     deal_id: int | None
     related: Related
@@ -122,7 +124,8 @@ def _related(row: Row) -> Related:
 
 
 def _activity_entry(row: Row) -> ActivityEntry:
-    return ActivityEntry(**row._mapping, at=row.occurred_at, related=_related(row))
+    overdue = row.follow_up_date is not None and not row.follow_up_done and row.follow_up_date < settings.today()
+    return ActivityEntry(**row._mapping, at=row.occurred_at, overdue=overdue, related=_related(row))
 
 
 def _stage_change_entry(row: Row) -> StageChangeEntry:

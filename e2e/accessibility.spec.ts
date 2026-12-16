@@ -3,9 +3,10 @@
 import { AxeBuilder } from '@axe-core/playwright'
 import type { Locator, Page } from '@playwright/test'
 
-import { expect, rowOf, test, unique } from './fixtures'
+import { closeDeal, expect, rowOf, test, timeline, unique } from './fixtures'
 
-const PAGES = ['/', '/organizations', '/contacts', '/deals', '/pipeline', '/nowhere']
+const RECORDS = ['/organizations/1', '/contacts/1', '/deals/1']
+const PAGES = ['/', '/organizations', '/contacts', '/deals', '/pipeline', '/nowhere', ...RECORDS]
 const TABLES = ['/organizations', '/contacts', '/deals']
 
 async function checkWithAxe(page: Page) {
@@ -19,6 +20,7 @@ async function open(page: Page, address: string) {
   await page.goto(address)
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
   if (TABLES.includes(address)) await expect(page.getByRole('rowheader').first()).toBeVisible()
+  if (RECORDS.includes(address)) await expect(timeline(page).first()).toBeVisible()
 }
 
 test.describe('E-34: axe finds no WCAG AA problems, contrast included', () => {
@@ -62,6 +64,49 @@ test.describe('E-34: axe finds no WCAG AA problems, contrast included', () => {
     await form.getByLabel('Value').fill('10')
     await form.getByRole('button', { name: 'Save' }).click()
     await expect(page.getByText('Deal saved.')).toBeVisible()
+    await checkWithAxe(page)
+  })
+
+  test('on a late deal with an overdue follow-up, its menu and its dialogs', async ({ page, api }) => {
+    const { id } = await api.deal({ stage: 'negotiation', close_date: '2026-12-01' })
+    await api.activity({ deal_id: id, follow_up_date: '2026-12-10' })
+    await api.activity({ deal_id: id, type: 'email', follow_up_date: '2026-12-10', follow_up_done: true })
+    await page.goto(`/deals/${id}`)
+    await expect(timeline(page).getByText('Overdue')).toBeVisible()
+    await page.getByRole('button', { name: 'Delete', exact: true }).hover()
+    await checkWithAxe(page)
+
+    await page.getByRole('button', { name: 'Log activity' }).click()
+    await expect(page.getByText('Enter a description.')).toBeVisible()
+    await checkWithAxe(page)
+
+    await page.getByRole('button', { name: /^Note of .* edit or delete$/ }).click()
+    await page.getByRole('menuitem', { name: 'Delete' }).hover()
+    await checkWithAxe(page)
+    await page.keyboard.press('Escape')
+
+    // Each stage filled in, with the dialogs that close and reopen a deal
+    for (const stage of ['New', 'Qualified', 'Proposal']) {
+      await page.getByRole('button', { name: `Move to ${stage}` }).click()
+      await expect(page.getByRole('button', { name: `${stage}, the current stage` })).toBeVisible()
+      await checkWithAxe(page)
+    }
+    await page.getByRole('button', { name: 'Move to Won' }).click()
+    await expect(page.getByRole('alertdialog')).toBeVisible()
+    await checkWithAxe(page)
+    await page.keyboard.press('Escape')
+    for (const stage of ['Lost', 'Won'] as const) {
+      await closeDeal(page, stage)
+      await checkWithAxe(page)
+    }
+    await page.getByRole('button', { name: 'Move to Proposal' }).click()
+    await expect(page.getByRole('dialog', { name: /^Reopen / })).toBeVisible()
+    await checkWithAxe(page)
+  })
+
+  test("on a record that doesn't exist", async ({ page, guard }) => {
+    guard.expect(/Failed to load resource.*404/)
+    await open(page, '/contacts/999999')
     await checkWithAxe(page)
   })
 
@@ -162,11 +207,81 @@ test('E-35: a deal can be added, edited and deleted with the keyboard alone', as
   await expect(page.locator('main')).toBeFocused()
 })
 
+test('E-35: an activity can be logged and edited, and a deal moved, with the keyboard alone', async ({ page, api }) => {
+  const contact = await api.contact()
+  const deal = await api.deal({ stage: 'proposal', main_contact_id: contact.id })
+  const { keyboard } = page
+  await page.goto(`/deals/${deal.id}`)
+
+  // Log a call, with a follow-up date
+  await tabTo(page, page.getByRole('radio', { name: 'Note' }))
+  // Held for a moment, as a finger does: let go at once, the choice moves but isn't made.
+  await keyboard.press('ArrowRight', { delay: 50 })
+  await expect(page.getByRole('radio', { name: 'Call' })).toBeChecked()
+  await keyboard.press('Tab')
+  await expect(page.getByLabel('Description')).toBeFocused()
+  await keyboard.type('Agreed the scope')
+  await tabTo(page, page.getByLabel('Follow-up date'))
+  // The order of the parts is the computer's own, so a date that reads the same both ways.
+  await keyboard.type('01012027')
+  const logButton = page.getByRole('button', { name: 'Log activity' })
+  await tabTo(page, logButton)
+  await keyboard.press('Enter')
+  await expect(timeline(page).first()).toContainText('Follow up by Jan 1, 2027')
+  await expect(logButton).toBeFocused()
+
+  // Tick Done
+  const done = timeline(page).first().getByRole('checkbox')
+  await tabTo(page, done)
+  await keyboard.press('Space')
+  await expect(done).toBeChecked()
+  await expect(done).toBeFocused()
+
+  // Edit it from its menu: Escape closes the dialog, and the focus goes back to the menu's button
+  const menu = timeline(page).first().getByRole('button', { name: /edit or delete$/ })
+  const edit = page.getByRole('dialog', { name: 'Edit activity' })
+  await tabTo(page, menu)
+  await keyboard.press('Enter')
+  await expect(page.getByRole('menuitem', { name: 'Edit' })).toBeFocused()
+  await keyboard.press('Enter')
+  await expect(edit.getByRole('radio', { name: 'Call' })).toBeFocused()
+  await keyboard.press('Escape')
+  await expect(edit).toBeHidden()
+  await expect(menu).toBeFocused()
+
+  // Move the deal to Won, then back to Negotiation, with the stage bar
+  const won = page.getByRole('button', { name: 'Move to Won' })
+  const confirm = page.getByRole('alertdialog', { name: `Move ${deal.name} to Won?` })
+  await tabTo(page, won)
+  await keyboard.press('Enter')
+  await expect(confirm.getByRole('button', { name: 'Cancel' })).toBeFocused()
+  await keyboard.press('Escape')
+  await expect(confirm).toBeHidden()
+  await expect(won).toBeFocused()
+  await keyboard.press('Enter')
+  await expect(confirm.getByRole('button', { name: 'Cancel' })).toBeFocused()
+  await keyboard.press('Tab')
+  await keyboard.press('Enter')
+  await expect(page.getByRole('button', { name: 'Won, the current stage' })).toBeFocused()
+  const negotiation = page.getByRole('button', { name: 'Move to Negotiation' })
+  await tabTo(page, negotiation)
+  await keyboard.press('Enter')
+  const reopen = page.getByRole('dialog', { name: `Reopen ${deal.name}` })
+  await expect(reopen.getByLabel('Close date')).toBeFocused()
+  await keyboard.press('Escape')
+  await expect(reopen).toBeHidden()
+  await expect(negotiation).toBeFocused()
+  await keyboard.press('Enter')
+  await expect(reopen.getByLabel('Close date')).toBeFocused()
+  await keyboard.press('Enter')
+  await expect(page.getByRole('button', { name: 'Negotiation, the current stage' })).toBeFocused()
+  await expect(timeline(page).first()).toContainText('Moved from Won to Negotiation')
+})
+
 test('E-36: at 1024 px wide, no page scrolls sideways', async ({ page }) => {
   await page.setViewportSize({ width: 1024, height: 768 })
   for (const address of [...PAGES, '/deals?filter=all']) {
-    await page.goto(address)
-    await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+    await open(page, address)
     await page.waitForLoadState('networkidle')
     const extra = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
     expect(extra, address).toBe(0)

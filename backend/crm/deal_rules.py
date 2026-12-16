@@ -61,10 +61,11 @@ def furthest_after(furthest: str, stage: str) -> str:
     return max(furthest, stage, key=FUNNEL_STAGES.index)
 
 
-def create_deal(conn: Connection, fields: dict[str, Any]) -> int:
-    """Create a deal at the top of its column, and return its id (RULE-1, RULE-5, RULE-7, RULE-8).
+def create_deal(conn: Connection, fields: dict[str, Any]) -> tuple[int, int | None]:
+    """Create a deal at the top of its column (RULE-1, RULE-5, RULE-7, RULE-8).
 
     Creating a deal at any stage adds no stage change. Creating it at Won makes its main contact a customer.
+    Returns the deal's id, and the id of a contact who became a customer, if any.
     """
     stage = fields.get("stage") or "new"
     probability = fields.get("probability")
@@ -81,9 +82,8 @@ def create_deal(conn: Connection, fields: dict[str, Any]) -> int:
     }
     deal_id = conn.execute(insert(deals).values(values)).inserted_primary_key[0]
     _renumber(conn, [deal_id, *_column(conn, stage, without=deal_id)])
-    if stage == "won":
-        promote_to_customer(conn, fields.get("main_contact_id"))
-    return deal_id
+    promoted_id = promote_to_customer(conn, fields.get("main_contact_id")) if stage == "won" else None
+    return deal_id, promoted_id
 
 
 def update_deal(conn: Connection, deal_id: int, sent: dict[str, Any]) -> int | None:

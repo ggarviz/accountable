@@ -57,6 +57,15 @@ class Api {
   deal(fields: object = {}) {
     return this.post('/deals', { name: unique('Deal'), value_cents: 100_000, close_date: '2027-02-01', ...fields })
   }
+
+  /** A note from yesterday, on the `contact_id` or `deal_id` given. */
+  activity(fields: object) {
+    return this.post<{ id: number }>('/activities', {
+      description: unique('Activity'),
+      occurred_at: '2026-12-14T18:00:00Z',
+      ...fields,
+    })
+  }
 }
 
 let counter = 0
@@ -102,6 +111,18 @@ export function rowOf(page: Page, name: string): Locator {
 export async function rowNames(page: Page): Promise<string[]> {
   await expect(page.getByRole('rowheader').first()).toBeVisible()
   return page.getByRole('rowheader').allTextContents()
+}
+
+/** The entries of the timeline on a record's page, newest first. */
+export function timeline(page: Page): Locator {
+  return page.getByRole('region', { name: 'Timeline' }).getByRole('listitem')
+}
+
+/** On a deal's page, moves it to Won or Lost with the stage bar, and confirms (DEAL-8). */
+export async function closeDeal(page: Page, stage: 'Won' | 'Lost') {
+  await page.getByRole('button', { name: `Move to ${stage}` }).click()
+  await page.getByRole('alertdialog').getByRole('button', { name: `Move to ${stage}` }).click()
+  await expect(page.getByRole('button', { name: `${stage}, the current stage` })).toBeVisible()
 }
 
 /** Picks an option of a select, such as a deal's stage. */

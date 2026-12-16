@@ -1,4 +1,4 @@
-"""B-18, B-19, B-23 and B-25 for activities."""
+"""B-18, B-19, B-23, B-25 and B-44 for activities."""
 
 import pytest
 
@@ -97,3 +97,20 @@ def test_b25_a_follow_up_can_be_marked_done_and_undone(api: Api):
     assert on_dashboard() == []
     assert api.patch(f"/activities/{follow_up['id']}", follow_up_done=False)["follow_up_done"] is False
     assert on_dashboard() == [follow_up["id"]]
+
+
+@pytest.mark.parametrize(("follow_up_date", "overdue"), [(days(-1), True), (days(0), False), (days(1), False), (None, False)])
+def test_b44_a_follow_up_is_overdue_from_the_day_after_its_date(api: Api, follow_up_date, overdue):
+    """ACT-4: in every timeline."""
+    deal = api.deal()
+    api.activity("Send the contract draft", deal_id=deal["id"], follow_up_date=follow_up_date)
+    [entry] = api.get(f"/deals/{deal['id']}/timeline")
+    assert entry["overdue"] is overdue
+
+
+def test_b44_a_follow_up_marked_done_is_no_longer_overdue(api: Api):
+    """ACT-4: and unticking Done makes it overdue again."""
+    follow_up = api.activity("Send the contract draft", deal_id=api.deal()["id"], follow_up_date=days(-5))
+    assert follow_up["overdue"] is True
+    assert api.patch(f"/activities/{follow_up['id']}", follow_up_done=True)["overdue"] is False
+    assert api.patch(f"/activities/{follow_up['id']}", follow_up_done=False)["overdue"] is True

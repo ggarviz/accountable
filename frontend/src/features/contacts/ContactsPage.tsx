@@ -1,16 +1,16 @@
 import { PlusIcon } from 'lucide-react'
 import { Link } from 'react-router'
-import { toast } from 'sonner'
 
 import { DataTable, tableColumns, type Columns, type TableFilter } from '@/components/DataTable'
-import { DeleteDialog } from '@/components/DeleteDialog'
 import { PageHeader } from '@/components/PageHeader'
 import { Button } from '@/components/ui/button'
 import { linkClass } from '@/lib/styles'
 import { useRecordDialog } from '@/lib/useRecordDialog'
-import { compareNames, describeContactDelete, STATUSES, type Contact, type ContactDeleteImpact } from './contact'
+import { compareNames, STATUSES, type Contact } from './contact'
 import { ContactForm } from './ContactForm'
-import { useContacts, useDeleteContact } from './queries'
+import { DeleteContactDialog } from './DeleteContactDialog'
+import { Email } from './Email'
+import { useContacts } from './queries'
 import { StatusBadge } from './StatusBadge'
 
 const column = tableColumns<Contact>()
@@ -60,18 +60,6 @@ const COLUMNS: Columns<Contact> = [
   }),
 ]
 
-/** In a narrow column it breaks before the @, not in the middle of a word. */
-function Email({ address }: { address: string }) {
-  const at = address.indexOf('@')
-  return (
-    <>
-      {address.slice(0, at)}
-      <wbr />
-      {address.slice(at)}
-    </>
-  )
-}
-
 const FILTER: TableFilter<Contact> = {
   label: 'Filter contacts by status',
   defaultValue: 'all',
@@ -89,7 +77,6 @@ export function ContactsPage() {
   const { data, isError } = useContacts()
   const form = useRecordDialog<Contact>()
   const deleting = useRecordDialog<Contact>()
-  const { mutateAsync: deleteContact } = useDeleteContact()
 
   const newButton = (
     <Button variant="secondary" onClick={() => form.show()}>
@@ -114,18 +101,7 @@ export function ContactsPage() {
       />
       <ContactForm open={form.open} onClose={form.close} contact={form.record} />
       {deleting.record && (
-        <DeleteDialog
-          open={deleting.open}
-          onClose={deleting.close}
-          title={`Delete ${deleting.record.name}?`}
-          impactPath={`/contacts/${deleting.record.id}/delete-impact`}
-          describe={(impact: ContactDeleteImpact) => describeContactDelete(deleting.record!.name, impact)}
-          confirmLabel="Delete contact"
-          onConfirm={async () => {
-            await deleteContact(deleting.record!.id)
-            toast.success('Contact deleted.')
-          }}
-        />
+        <DeleteContactDialog open={deleting.open} onClose={deleting.close} contact={deleting.record} />
       )}
     </>
   )

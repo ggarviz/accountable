@@ -11,7 +11,7 @@ def test_b18_a_deal_can_be_created_read_updated_and_deleted(api: Api):
     maria = api.contact("Maria", last_name="Chen", organization_id=org["id"])
     created = api.deal(organization_id=org["id"], main_contact_id=maria["id"], value_cents=3_600_000, close_date=days(7))
 
-    assert created == api.get(f"/deals/{created['id']}")
+    assert created == api.get(f"/deals/{created['id']}") | {"promoted_contact": None}
     assert {key: created[key] for key in ("organization_name", "main_contact_name", "stage", "expected_cents")} == {
         "organization_name": "Brightline Logistics",
         "main_contact_name": "Maria Chen",

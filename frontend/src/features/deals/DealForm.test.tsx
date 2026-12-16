@@ -15,6 +15,7 @@ const DEAL: Deal = {
   organization_name: null,
   main_contact_id: null,
   main_contact_name: null,
+  main_contact_is_customer: null,
   stage: 'proposal',
   value_cents: 3600000,
   probability: 60,

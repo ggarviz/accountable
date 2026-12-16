@@ -1,18 +1,17 @@
 import { cn } from 'cn'
 import { Link } from 'react-router'
-import { toast } from 'sonner'
 
 import { DataTable, tableColumns, type Columns, type TableFilter } from '@/components/DataTable'
-import { DeleteDialog } from '@/components/DeleteDialog'
 import { PageHeader } from '@/components/PageHeader'
 import { formatDate, formatMoney, formatPercent } from '@/lib/format'
 import { linkClass } from '@/lib/styles'
 import { useRecordDialog } from '@/lib/useRecordDialog'
-import { describeDealDelete, isOpen, STAGES, type Deal } from './deal'
+import { isOpen, STAGES, type Deal } from './deal'
 import { DealForm } from './DealForm'
+import { DeleteDealDialog } from './DeleteDealDialog'
 import { LatePill } from './LatePill'
 import { NewDealButton } from './NewDealButton'
-import { useDeals, useDeleteDeal } from './queries'
+import { useDeals } from './queries'
 import { StageBadge } from './StageBadge'
 
 const column = tableColumns<Deal>()
@@ -104,7 +103,6 @@ export function DealsPage() {
   const { data, isError } = useDeals()
   const form = useRecordDialog<Deal>()
   const deleting = useRecordDialog<Deal>()
-  const { mutateAsync: deleteDeal } = useDeleteDeal()
 
   return (
     <>
@@ -123,18 +121,7 @@ export function DealsPage() {
       />
       <DealForm open={form.open} onClose={form.close} deal={form.record} />
       {deleting.record && (
-        <DeleteDialog
-          open={deleting.open}
-          onClose={deleting.close}
-          title={`Delete ${deleting.record.name}?`}
-          impactPath={`/deals/${deleting.record.id}/delete-impact`}
-          describe={describeDealDelete}
-          confirmLabel="Delete deal"
-          onConfirm={async () => {
-            await deleteDeal(deleting.record!.id)
-            toast.success('Deal deleted.')
-          }}
-        />
+        <DeleteDealDialog open={deleting.open} onClose={deleting.close} deal={deleting.record} />
       )}
     </>
   )

@@ -1,3 +1,4 @@
+import type { Deal } from '@/features/deals/deal'
 import { formatCount } from '@/lib/format'
 
 export type Status = 'lead' | 'qualified' | 'customer'
@@ -23,6 +24,12 @@ export type Contact = {
   status: Status
   created_at: string
   updated_at: string
+}
+
+/** A contact as their own page shows them. */
+export type ContactDetail = Contact & {
+  /** The deals they are the main contact for. */
+  deals: Deal[]
 }
 
 /** The fields a form saves. */

@@ -46,6 +46,7 @@ export type Deal = {
   organization_name: string | null
   main_contact_id: number | null
   main_contact_name: string | null
+  main_contact_is_customer: boolean | null
   stage: Stage
   value_cents: number
   probability: number
@@ -66,6 +67,55 @@ export type DealFields = Pick<
   Deal,
   'name' | 'organization_id' | 'main_contact_id' | 'stage' | 'value_cents' | 'probability' | 'close_date'
 >
+
+/** Where to put a deal on the board: its stage, and its place in that column, 0 at the top (PIPE-2). */
+export type Move = {
+  stage: Stage
+  index: number
+  /** The new expected close date, when a Won or Lost deal reopens (DEAL-7). */
+  close_date?: string
+}
+
+/** The main contact who became a customer with a move or a save, if any (RULE-5). */
+type PromotedContact = { id: number; name: string } | null
+
+export type MoveReply = { deal: Deal; promoted_contact: PromotedContact }
+
+/** The reply to creating or editing a deal. */
+export type SavedDeal = Deal & { promoted_contact: PromotedContact }
+
+function withNewCustomer(message: string, contact: PromotedContact): string {
+  return contact ? `${message} ${contact.name} is now a customer.` : message
+}
+
+/** The message after a move: "Website redesign won. Maria Chen is now a customer." (FMT-4) */
+export function describeMove({ deal, promoted_contact }: MoveReply): string {
+  const moved = deal.stage === 'won' ? `${deal.name} won.` : `${deal.name} moved to ${stageInfo(deal.stage).label}.`
+  return withNewCustomer(moved, promoted_contact)
+}
+
+/** The message after the deal form saves: "Deal saved. Maria Chen is now a customer." (FMT-4) */
+export function describeSave({ promoted_contact }: SavedDeal): string {
+  return withNewCustomer('Deal saved.', promoted_contact)
+}
+
+/** What moving a deal to Won or Lost does, under "Move Website redesign to Won?" (DEAL-8). */
+export function describeClosing(
+  deal: Pick<Deal, 'main_contact_name' | 'main_contact_is_customer'>,
+  stage: Stage,
+): string {
+  const newCustomer = stage === 'won' && !deal.main_contact_is_customer && deal.main_contact_name
+  return newCustomer
+    ? `Its close date will be today, and ${newCustomer} will become a customer.`
+    : 'Its close date will be today.'
+}
+
+/** The order of the deals on another record's page: open ones first, by close date, then the latest closed. */
+export function compareLinkedDeals(a: Deal, b: Deal): number {
+  if (isOpen(a.stage) !== isOpen(b.stage)) return isOpen(a.stage) ? -1 : 1
+  const byDate = a.close_date.localeCompare(b.close_date)
+  return isOpen(a.stage) ? byDate : -byDate
+}
 
 /** A new or reopened deal is expected to close this many days from today (DEAL-1, DEAL-7). */
 export const EXPECTED_CLOSE_DAYS = 30

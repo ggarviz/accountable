@@ -3,6 +3,7 @@
 import { afterEach, beforeEach, describe, expect, it, test, vi } from 'vitest'
 
 import {
+  dateTimeToEdit,
   daysFromToday,
   formatCount,
   formatDate,
@@ -14,6 +15,7 @@ import {
   formatShortMoney,
   formatShortMonth,
   moneyToEdit,
+  parseDateTime,
   parseMoney,
 } from './format'
 
@@ -53,6 +55,13 @@ describe('F-2: dates and times (FMT-1, FMT-3)', () => {
 
   it('keeps the day of a date with no time', () => {
     expect(formatDate('2026-12-15')).toBe('Dec 15, 2026')
+  })
+
+  it('gives a date and time box local time, and reads it back into UTC', () => {
+    expect(dateTimeToEdit('2026-12-15T22:30:45Z')).toBe('2026-12-15T14:30')
+    expect(parseDateTime('2026-12-15T14:30')).toBe('2026-12-15T22:30:00.000Z')
+    // In summer the same time zone is an hour closer to UTC.
+    expect(parseDateTime('2026-07-01T14:30')).toBe('2026-07-01T21:30:00.000Z')
   })
 
   it('shows a time in UTC as local time', () => {

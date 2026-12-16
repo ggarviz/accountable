@@ -1,3 +1,5 @@
+import type { Contact } from '@/features/contacts/contact'
+import type { Deal } from '@/features/deals/deal'
 import { formatCount } from '@/lib/format'
 
 export type Organization = {
@@ -12,6 +14,9 @@ export type Organization = {
   created_at: string
   updated_at: string
 }
+
+/** An organization as its own page shows it. */
+export type OrganizationDetail = Organization & { contacts: Contact[]; deals: Deal[] }
 
 /** The fields a form saves. */
 export type OrganizationFields = Pick<Organization, 'name' | 'website' | 'industry' | 'notes'>

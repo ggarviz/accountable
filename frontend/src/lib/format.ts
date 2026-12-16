@@ -79,6 +79,16 @@ export function daysFromToday(days: number): string {
   return format(addDays(new Date(), days), 'yyyy-MM-dd')
 }
 
+/** A time in UTC as a date and time box takes it, "2026-12-15T14:30", in the computer's time zone. Now, if none is given. */
+export function dateTimeToEdit(iso?: string): string {
+  return format(iso === undefined ? new Date() : parseISO(iso), "yyyy-MM-dd'T'HH:mm")
+}
+
+/** What a date and time box holds, as a time in UTC: "2026-12-15T22:30:00.000Z" */
+export function parseDateTime(text: string): string {
+  return parseISO(text).toISOString()
+}
+
 const TYPED_AMOUNT = /^\$?\s*(\d{1,3}(?:,\d{3})+|\d+)(?:\.(\d{1,2}))?$/
 
 /** A typed amount, such as "1234.56" or "1,234.56", in cents. Null when it isn't an amount of zero or more. */

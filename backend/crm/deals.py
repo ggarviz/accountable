@@ -63,6 +63,8 @@ class Deal(BaseModel):
     organization_name: str | None
     main_contact_id: int | None
     main_contact_name: str | None
+    main_contact_is_customer: bool | None
+    """Whether winning the deal would change the contact's status (RULE-5, DEAL-8)."""
     stage: Stage
     value_cents: int
     probability: int
@@ -81,6 +83,13 @@ class PromotedContact(BaseModel):
     name: str
 
 
+class SavedDeal(Deal):
+    """The reply to creating or editing a deal."""
+
+    promoted_contact: PromotedContact | None
+    """The main contact who became a customer with this save, if any (RULE-5)."""
+
+
 class MoveReply(BaseModel):
     deal: Deal
     promoted_contact: PromotedContact | None
@@ -97,6 +106,7 @@ def _deal_query():
         deals,
         organizations.c.name.label("organization_name"),
         full_name().label("main_contact_name"),
+        (contacts.c.status == "customer").label("main_contact_is_customer"),
     ).select_from(
         deals.outerjoin(organizations, deals.c.organization_id == organizations.c.id).outerjoin(
             contacts, deals.c.main_contact_id == contacts.c.id
@@ -128,6 +138,18 @@ def _get_deal(conn: Connection, deal_id: int) -> Deal:
     return found[0]
 
 
+def _promoted_contact(conn: Connection, contact_id: int | None) -> PromotedContact | None:
+    """The contact that deal_rules.py says became a customer, with their name for the message (FMT-4)."""
+    if contact_id is None:
+        return None
+    name = conn.execute(select(full_name()).where(contacts.c.id == contact_id)).scalar_one()
+    return PromotedContact(id=contact_id, name=name)
+
+
+def _saved_deal(conn: Connection, deal_id: int, promoted_id: int | None) -> SavedDeal:
+    return SavedDeal(**_get_deal(conn, deal_id).model_dump(), promoted_contact=_promoted_contact(conn, promoted_id))
+
+
 def _check_links(conn: Connection, fields: dict) -> None:
     check_exists(conn, organizations, fields.get("organization_id"), "organization_id", "Organization")
     check_exists(conn, contacts, fields.get("main_contact_id"), "main_contact_id", "Contact")
@@ -144,11 +166,11 @@ def get_deals(conn: Conn) -> list[Deal]:
 
 
 @router.post("", status_code=201)
-def create_deal(body: DealCreate, conn: Conn) -> Deal:
+def create_deal(body: DealCreate, conn: Conn) -> SavedDeal:
     fields = body.model_dump()
     _check_links(conn, fields)
-    deal_id = deal_rules.create_deal(conn, fields)
-    return _get_deal(conn, deal_id)
+    deal_id, promoted_id = deal_rules.create_deal(conn, fields)
+    return _saved_deal(conn, deal_id, promoted_id)
 
 
 @router.get("/{deal_id}")
@@ -157,12 +179,12 @@ def get_deal(deal_id: int, conn: Conn) -> Deal:
 
 
 @router.patch("/{deal_id}")
-def update_deal(deal_id: int, body: DealPatch, conn: Conn) -> Deal:
+def update_deal(deal_id: int, body: DealPatch, conn: Conn) -> SavedDeal:
     _get_deal(conn, deal_id)
     sent = body.model_dump(exclude_unset=True)
     _check_links(conn, sent)
-    deal_rules.update_deal(conn, deal_id, sent)
-    return _get_deal(conn, deal_id)
+    promoted_id = deal_rules.update_deal(conn, deal_id, sent)
+    return _saved_deal(conn, deal_id, promoted_id)
 
 
 @router.delete("/{deal_id}", status_code=204)
@@ -192,8 +214,4 @@ def get_timeline(deal_id: int, conn: Conn) -> list[TimelineEntry]:
 def move_deal(deal_id: int, body: MoveRequest, conn: Conn) -> MoveReply:
     _get_deal(conn, deal_id)
     promoted_id = deal_rules.move_deal(conn, deal_id, body.stage, body.index, body.close_date)
-    promoted = None
-    if promoted_id is not None:
-        name = conn.execute(select(full_name()).where(contacts.c.id == promoted_id)).scalar_one()
-        promoted = PromotedContact(id=promoted_id, name=name)
-    return MoveReply(deal=_get_deal(conn, deal_id), promoted_contact=promoted)
+    return MoveReply(deal=_get_deal(conn, deal_id), promoted_contact=_promoted_contact(conn, promoted_id))

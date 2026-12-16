@@ -1,6 +1,17 @@
 import { afterEach, beforeEach, describe, expect, it, test, vi } from 'vitest'
 
-import { closeDateAfterStage, describeDealDelete, STAGES } from './deal'
+import {
+  closeDateAfterStage,
+  compareLinkedDeals,
+  describeClosing,
+  describeDealDelete,
+  describeMove,
+  describeSave,
+  STAGES,
+  type Deal,
+  type SavedDeal,
+  type Stage,
+} from './deal'
 
 /** The WCAG contrast between two colors, from 1 to 21. */
 function contrast(a: string, b: string): number {
@@ -77,5 +88,50 @@ describe('F-15: the close date after a change of stage in the form (RULE-4, DEAL
     expect(closeDateAfterStage('proposal', 'won', '2027-01-14', won)).toBe('2026-11-03')
     const open = { stage: 'proposal', close_date: '2026-12-22' } as const
     expect(closeDateAfterStage('won', 'negotiation', '2026-12-15', open)).toBe('2026-12-22')
+  })
+})
+
+describe("F-19: deals on another record's page, and moving one (ORG-3, CON-4, DEAL-8, FMT-4)", () => {
+  const deal = (name: string, stage: Stage, close_date = '2026-12-22') => ({ name, stage, close_date }) as Deal
+
+  it('lists open deals first, by close date, then the latest closed', () => {
+    const deals = [
+      deal('Won in March', 'won', '2026-03-10'),
+      deal('Due in January', 'new', '2027-01-20'),
+      deal('Lost in June', 'lost', '2026-06-02'),
+      deal('Late', 'negotiation', '2026-12-01'),
+    ]
+    expect(deals.toSorted(compareLinkedDeals).map(({ name }) => name)).toEqual([
+      'Late',
+      'Due in January',
+      'Lost in June',
+      'Won in March',
+    ])
+  })
+
+  it('says what a move did, and who became a customer', () => {
+    const maria = { id: 1, name: 'Maria Chen' }
+    const move = (stage: Stage, promoted_contact: typeof maria | null = null) =>
+      describeMove({ deal: deal('Website redesign', stage), promoted_contact })
+    expect(move('won', maria)).toBe('Website redesign won. Maria Chen is now a customer.')
+    expect(move('won')).toBe('Website redesign won.')
+    expect(move('lost')).toBe('Website redesign moved to Lost.')
+    expect(move('proposal')).toBe('Website redesign moved to Proposal.')
+  })
+
+  it('says who became a customer when the form saved a won deal', () => {
+    const saved = (promoted_contact: SavedDeal['promoted_contact']) =>
+      describeSave({ ...deal('Website redesign', 'won'), promoted_contact })
+    expect(saved({ id: 1, name: 'Maria Chen' })).toBe('Deal saved. Maria Chen is now a customer.')
+    expect(saved(null)).toBe('Deal saved.')
+  })
+
+  it('says what moving to Won or Lost will do', () => {
+    const marias = { main_contact_name: 'Maria Chen', main_contact_is_customer: false }
+    const closesToday = 'Its close date will be today.'
+    expect(describeClosing(marias, 'won')).toBe('Its close date will be today, and Maria Chen will become a customer.')
+    expect(describeClosing(marias, 'lost')).toBe(closesToday)
+    expect(describeClosing({ ...marias, main_contact_is_customer: true }, 'won')).toBe(closesToday)
+    expect(describeClosing({ main_contact_name: null, main_contact_is_customer: null }, 'won')).toBe(closesToday)
   })
 })
