@@ -14,7 +14,7 @@
    - Ctrl+C stops it.
    - If port 5173 or 8000 is taken, set `ACCOUNTABLE_WEB_PORT` or `ACCOUNTABLE_API_PORT` to a free one.
 3. **Reset to the sample data:** `npm run seed`. It first copies the database to `data/accountable.backup.db`, replacing any earlier copy, and prints where the copy is.
-4. **Run the tests:** `npm test`. It takes about six minutes, and stops at the first suite that fails.
+4. **Run the tests:** `npm test`. It takes six to nine minutes, and stops at the first suite that fails.
    - It runs the backend tests (pytest), the frontend tests (Vitest) and the end-to-end tests (Playwright, in Chrome). Each also runs alone: `npm run test:backend`, `npm run test:frontend` and `npm run test:e2e`.
    - The tests have databases and ports of their own, so they never touch your data and can run while the app is open.
    - On a computer where `npm run dev` has never run, run `npm install` first.
@@ -43,7 +43,7 @@
   - the Organizations, Contacts and Deals tables, with search, filters with counts, sorting and pages of 50, all kept in the page address;
   - forms to add and edit each kind of record, and a delete dialog that says what will happen to the linked records.
 
-  The dashboard page shows only its title for now.
+  The dashboard page showed only its title until phase 5.
 
   `npm test` now runs three suites, and all pass: the 133 backend cases, 89 Vitest cases (F-1 to F-7, F-12 to F-15 and F-18) and 24 Playwright tests (E-2 to E-10 and E-40, and the phase 2 parts of E-1 and E-34 to E-37). `npm run dev` was also started on Windows in a window of its own: Chrome opened on the app, and Ctrl+C stopped both servers. This phase also fixed `npm test` on computers where pytest can't open the system's temp folder, such as the student's. `docs/plan.md` lists the other points phase 2 settled.
 
@@ -71,6 +71,18 @@
 
   The keyboard moves were tried in Chrome by a script. A person, and a screen reader (H-7), haven't tried them yet. `docs/plan.md` lists the points phase 4 settled.
 
-## Not started
+- **Build, phase 5: the dashboard, and the finish (2026-12-16).** The dashboard is the landing page, with:
+  - a date range (last 12 months, this year, last year, or from one month to another), kept in the page address;
+  - on Midnight, the revenue won, the win rate, the average deal won and the best month, beside two monthly charts on one month axis;
+  - the open pipeline today, with a block per stage, and the funnel as a ribbon drawn from live data;
+  - the follow-ups, overdue ones first, which leave the list when they're ticked Done, and the ten latest activities and stage changes.
 
-- Phase 5 of `docs/plan.md`: the dashboard, and the finish.
+  Every chart can be used with the keyboard and has a hidden table of its figures.
+
+  `npm test` passes: 139 backend cases, 132 Vitest cases and 75 Playwright tests. They add F-8, F-16, F-17, E-28 to E-33, E-38 and the phase 5 parts of E-1, E-34, E-36 and E-37. The dashboard was also compared by eye with the mockup's screenshot at 1440 pixels wide, and checked at 1280 and 1024 pixels, empty, loading, failed, and with very large amounts and long text. `docs/plan.md` lists the points phase 5 settled.
+
+**The build is done.** All five phases of `docs/plan.md` are finished.
+
+## Next
+
+- The Test stage, with the checks by hand in section 4 of `docs/plan.md` (H-1 to H-9). Nobody has yet tried the app with a screen reader (H-7), or in Edge (H-6).

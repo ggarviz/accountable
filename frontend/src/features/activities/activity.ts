@@ -59,6 +59,9 @@ export type NewActivity = Pick<ActivityFields, 'type' | 'description' | 'follow_
   Partial<Pick<ActivityFields, 'occurred_at'>> &
   ({ contact_id: number } | { deal_id: number })
 
+/** The message when a follow-up can't be marked done. */
+export const FOLLOW_UP_FAILED = "Couldn't save the follow-up. Try again."
+
 /** The title and text of the dialog that deletes an activity (DEL-1). */
 export function describeActivityDelete(type: ActivityType): { title: string; text: string } {
   return { title: `Delete this ${activityType(type).label.toLowerCase()}?`, text: "This can't be undone." }

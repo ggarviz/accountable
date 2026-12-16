@@ -6,19 +6,6 @@ import { stageInfo, type Stage } from '@/features/deals/deal'
 import { formatMoney, formatNumber, formatPercent } from '@/lib/format'
 import { shareOf, type Totals } from './board'
 
-/**
- * Behind the count and the button: lighter or darker than the stage's color, whichever keeps the count
- * above AA. Most of these colors have no contrast to spare (5.2).
- */
-const INSET: Record<Stage, string> = {
-  new: 'bg-white/35',
-  qualified: 'bg-white/35',
-  proposal: 'bg-ink/25',
-  negotiation: 'bg-white/20',
-  won: 'bg-white/35',
-  lost: 'bg-ink/25',
-}
-
 type Props = {
   stage: Stage
   totals: Totals
@@ -29,8 +16,7 @@ type Props = {
 
 /** A solid block in the stage's color, with the column's totals (5.5, PIPE-3). */
 export function ColumnHeader({ stage, totals, openValue, onAdd }: Props) {
-  const { label, open, fill, onFill } = stageInfo(stage)
-  const inset = INSET[stage]
+  const { label, open, fill, onFill, inset } = stageInfo(stage)
   const share = shareOf(totals.value, openValue)
 
   return (

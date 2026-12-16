@@ -1,7 +1,6 @@
 import { useRef, type ReactNode } from 'react'
 import { cn } from 'cn'
-import { ArrowRightIcon, CalendarClockIcon, EllipsisIcon, PencilIcon, Trash2Icon } from 'lucide-react'
-import { Link } from 'react-router'
+import { CalendarClockIcon, EllipsisIcon, PencilIcon, Trash2Icon } from 'lucide-react'
 import { toast } from 'sonner'
 
 import { AlertPill } from '@/components/AlertPill'
@@ -11,9 +10,10 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { stageInfo } from '@/features/deals/deal'
 import { formatDate, formatDateTime } from '@/lib/format'
-import { linkClass } from '@/lib/styles'
-import { activityType, type Activity, type Entry, type Related } from './activity'
+import { activityType, FOLLOW_UP_FAILED, type Activity, type Entry } from './activity'
+import { EntryTile } from './EntryTile'
 import { useSaveActivity } from './queries'
+import { RelatedTo } from './RecordLink'
 
 type Props = {
   entry: Entry
@@ -25,27 +25,22 @@ type Props = {
 
 /** One entry of a timeline: an activity or a change of stage (5.5). */
 export function TimelineEntry({ entry, showRelated, onEdit, onDelete }: Props) {
-  const related = showRelated && <RelatedLink {...entry.related} />
+  const related = showRelated && <RelatedTo {...entry.related} />
 
   if (entry.kind === 'stage_change') {
     return (
       <Row
-        tile="bg-ink text-sea"
-        icon={<ArrowRightIcon />}
+        entry={entry}
         title={`Moved from ${stageInfo(entry.from_stage).label} to ${stageInfo(entry.to_stage).label}`}
         related={related}
-        at={entry.at}
       />
     )
   }
-  const { label, icon: Icon, tile } = activityType(entry.type)
   return (
     <Row
-      tile={tile}
-      icon={<Icon />}
-      title={label}
+      entry={entry}
+      title={activityType(entry.type).label}
       related={related}
-      at={entry.at}
       menu={<Menu activity={entry} onEdit={onEdit} onDelete={onDelete} />}
     >
       <p className="mt-0.5 wrap-anywhere whitespace-pre-line">{entry.description}</p>
@@ -55,29 +50,25 @@ export function TimelineEntry({ entry, showRelated, onEdit, onDelete }: Props) {
 }
 
 type RowProps = {
-  tile: string
-  icon: ReactNode
+  entry: Entry
   title: string
   related: ReactNode
-  at: string
   menu?: ReactNode
   children?: ReactNode
 }
 
-function Row({ tile, icon, title, related, at, menu, children }: RowProps) {
+function Row({ entry, title, related, menu, children }: RowProps) {
   return (
     // The line joins the entry's icon to the next one's.
     <li className="relative flex gap-4 pb-6 before:absolute before:top-11 before:bottom-2 before:left-[17.5px] before:w-px before:bg-divider last:pb-0 last:before:hidden">
-      <span aria-hidden className={cn('grid size-9 shrink-0 place-items-center rounded-control [&_svg]:size-4', tile)}>
-        {icon}
-      </span>
+      <EntryTile entry={entry} />
       <div className="min-w-0 flex-1 pt-2">
         <div className="flex items-baseline justify-between gap-4">
           <p className="min-w-0 wrap-anywhere">
             <span className="font-semibold">{title}</span> {related}
           </p>
-          <time dateTime={at} className="num shrink-0 text-xs text-muted-ink">
-            {formatDateTime(at)}
+          <time dateTime={entry.at} className="num shrink-0 text-xs text-muted-ink">
+            {formatDateTime(entry.at)}
           </time>
         </div>
         {children}
@@ -85,18 +76,6 @@ function Row({ tile, icon, title, related, at, menu, children }: RowProps) {
       {/* Kept free on a stage change too, so the times line up. */}
       <div className="-mr-2 w-8 shrink-0 pt-0.5">{menu}</div>
     </li>
-  )
-}
-
-/** "on Website redesign", "with Maria Chen" */
-function RelatedLink({ type, id, name }: Related) {
-  return (
-    <>
-      {type === 'deal' ? 'on' : 'with'}{' '}
-      <Link to={`/${type}s/${id}`} className={linkClass}>
-        {name}
-      </Link>
-    </>
   )
 }
 
@@ -119,7 +98,7 @@ function FollowUp({ activity, date }: { activity: Activity; date: string }) {
           onCheckedChange={(next) =>
             save.mutate(
               { follow_up_done: next === true },
-              { onError: () => toast.error("Couldn't save the follow-up. Try again.") },
+              { onError: () => toast.error(FOLLOW_UP_FAILED) },
             )
           }
         />

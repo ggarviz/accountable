@@ -1,9 +1,21 @@
 import { cardOf, expect, rowNames, test } from './fixtures'
 
-test('E-1: the app opens on the dashboard, and the tables and the board show sample data', async ({ page }) => {
+test('E-1: the app opens on the dashboard, and every section shows sample data', async ({ page }) => {
   await page.goto('/')
   await expect(page.getByRole('heading', { level: 1, name: 'Dashboard' })).toBeVisible()
   await expect(page).toHaveTitle('Dashboard – Accountable')
+  // Every panel has its figures.
+  for (const [panel, text] of [
+    ['Results', 'Best month'],
+    ['Pipeline today', 'Negotiation'],
+    ['Funnel', 'Qualified'],
+    ['Follow-ups', 'overdue'],
+  ]) {
+    await expect(page.getByRole('region', { name: panel })).toContainText(text)
+  }
+  await expect(page.getByText('None yet')).toHaveCount(0)
+  // Not which ones: other tests' changes are more recent than the sample data's.
+  await expect(page.getByRole('region', { name: 'Recent activity' }).getByRole('listitem')).toHaveCount(10)
 
   const sections = page.getByRole('navigation', { name: 'Sections' })
   await expect(sections.getByRole('link')).toHaveText(['Dashboard', 'Organizations', 'Contacts', 'Deals', 'Pipeline'])

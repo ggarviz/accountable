@@ -7,6 +7,7 @@ import { cardOf, closeDeal, columnOf, expect, openBoard, rowOf, tabTo, test, tim
 
 const RECORDS = ['/organizations/1', '/contacts/1', '/deals/1']
 const PAGES = ['/', '/organizations', '/contacts', '/deals', '/pipeline', '/nowhere', ...RECORDS]
+const CUSTOM_RANGE = '/?from=2025-03&to=2026-12'
 const TABLES = ['/organizations', '/contacts', '/deals']
 
 async function checkWithAxe(page: Page) {
@@ -20,6 +21,9 @@ async function open(page: Page, address: string) {
   if (address === '/pipeline') return openBoard(page)
   await page.goto(address)
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+  if (address.startsWith('/?') || address === '/') {
+    await expect(page.getByRole('region', { name: 'Recent activity' })).toBeVisible()
+  }
   if (TABLES.includes(address)) await expect(page.getByRole('rowheader').first()).toBeVisible()
   if (RECORDS.includes(address)) await expect(timeline(page).first()).toBeVisible()
 }
@@ -35,6 +39,44 @@ test.describe('E-34: axe finds no WCAG AA problems, contrast included', () => {
       await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1)
     })
   }
+
+  test("on the dashboard's custom range, with its message and its tooltips", async ({ page }) => {
+    await open(page, CUSTOM_RANGE)
+    await page.getByLabel('Last month').fill('2025-01')
+    await expect(page.getByRole('alert')).toBeVisible()
+    await page.getByRole('application', { name: 'Revenue won by month' }).focus()
+    await page.keyboard.press('ArrowRight')
+    await expect(page.getByText('April 2025')).toBeVisible()
+    await checkWithAxe(page)
+
+    await page.getByRole('img', { name: /^Proposal: / }).focus()
+    await expect(page.getByRole('tooltip')).toBeVisible()
+    await checkWithAxe(page)
+  })
+
+  test('on the dashboard with nothing in it', async ({ page }) => {
+    await page.route('**/api/dashboard*', async (route) => {
+      const reply = await route.fetch()
+      const body = await reply.json()
+      const none = { count: 0, value_cents: 0, expected_cents: 0, share_percent: 0, share_from_previous_percent: null }
+      const nothing = { win_rate_percent: null, average_won_cents: null, best_month: null }
+      await route.fulfill({
+        json: {
+          ...body,
+          results: { revenue_won_cents: 0, deals_won: 0, deals_lost: 0, ...nothing },
+          months: body.months.map(({ month }: { month: string }) => ({ month, revenue_won_cents: 0, won: 0, lost: 0 })),
+          open: { ...none, stages: body.open.stages.map(({ stage }: { stage: string }) => ({ stage, ...none })) },
+          funnel: body.funnel.map(({ stage }: { stage: string }) => ({ stage, ...none })),
+          follow_ups: [],
+          recent: [],
+        },
+      })
+    })
+    await open(page, '/')
+    await expect(page.getByText('None yet')).toHaveCount(3)
+    await expect(page.getByText('Nothing to follow up.')).toBeVisible()
+    await checkWithAxe(page)
+  })
 
   test('on a table row under the pointer', async ({ page }) => {
     await open(page, '/deals')
@@ -295,7 +337,7 @@ test('E-35: an activity can be logged and edited, and a deal moved, with the key
 
 test('E-36: at 1024 px wide, no page scrolls sideways except the board', async ({ page }) => {
   await page.setViewportSize({ width: 1024, height: 768 })
-  for (const address of [...PAGES, '/deals?filter=all']) {
+  for (const address of [...PAGES, CUSTOM_RANGE, '/deals?filter=all']) {
     await open(page, address)
     await page.waitForLoadState('networkidle')
     const extra = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
@@ -338,6 +380,28 @@ test.describe('E-37: animations', () => {
     return { sliding, dropping }
   }
 
+  /** Opens the dashboard. Returns how many heights the first bar of its charts went through. */
+  async function heightsOfBar(page: Page) {
+    await page.addInitScript(() => {
+      const heights = new Set<string>()
+      Object.assign(window, { heights })
+      const watch = () => {
+        const bar = document.querySelector('.recharts-bar-rectangle path')
+        if (bar) heights.add((bar as SVGPathElement).getBBox().height.toFixed(1))
+        requestAnimationFrame(watch)
+      }
+      watch()
+    })
+    await open(page, '/')
+    await expect(page.locator('.recharts-bar-rectangle path').first()).toBeVisible()
+    await page.waitForTimeout(600)
+    return page.evaluate(() => (window as unknown as { heights: Set<string> }).heights.size)
+  }
+
+  test('the charts draw themselves', async ({ page }) => {
+    expect(await heightsOfBar(page)).toBeGreaterThan(1)
+  })
+
   test('a dialog fades in', async ({ page }) => {
     expect(await animationOfDialog(page)).not.toBe('none')
   })
@@ -357,6 +421,10 @@ test.describe('E-37: animations', () => {
         () => [...document.querySelectorAll('*')].filter((element) => getComputedStyle(element).transitionProperty !== 'none').length,
       )
       expect(moving).toBe(0)
+    })
+
+    test('the charts are there at once', async ({ page }) => {
+      expect(await heightsOfBar(page)).toBe(1)
     })
 
     test('a card moves at once', async ({ page, api }) => {

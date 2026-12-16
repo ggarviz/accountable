@@ -8,6 +8,7 @@ export const queryKeys = {
   organizations: ['organizations'],
   contacts: ['contacts'],
   deals: ['deals'],
+  dashboard: ['dashboard'],
   /** One record, as its page shows it. Under its list's key, so refreshing the list's kind refreshes it. */
   record: ({ type, id }: RecordRef) => [`${type}s`, id],
   /** Under its record's key, for the same reason. */
@@ -21,7 +22,7 @@ export const queryKeys = {
  *
  * Every kind shows something of the others: a won deal makes a contact a customer, and an
  * organization's name and totals show on its contacts and deals. An activity shows in up to three
- * timelines. So they're all refreshed together.
+ * timelines. The dashboard shows something of them all (DASH-9). So they're all refreshed together.
  * Only those on the screen load now; the rest load when they're next opened.
  *
  * `deleted` is the record just deleted, if any. Its page is still open at that moment, and mustn't ask
@@ -30,7 +31,7 @@ export const queryKeys = {
 export async function refreshRecords(client: QueryClient, deleted?: RecordRef): Promise<void> {
   const isGone = (key: QueryKey) => deleted !== undefined && partialMatchKey(key, queryKeys.record(deleted))
   await Promise.all(
-    [queryKeys.organizations, queryKeys.contacts, queryKeys.deals].map((queryKey) =>
+    [queryKeys.organizations, queryKeys.contacts, queryKeys.deals, queryKeys.dashboard].map((queryKey) =>
       client.invalidateQueries({ queryKey, predicate: (query) => !isGone(query.queryKey) }),
     ),
   )

@@ -14,6 +14,8 @@ const date = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', 
 const time = new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: '2-digit' })
 const month = new Intl.DateTimeFormat('en-US', { month: 'short', year: 'numeric' })
 const shortMonth = new Intl.DateTimeFormat('en-US', { month: 'short' })
+const longMonth = new Intl.DateTimeFormat('en-US', { month: 'long', year: 'numeric' })
+const weekday = new Intl.DateTimeFormat('en-US', { weekday: 'long', month: 'long', day: 'numeric' })
 
 /** "$1,234.56" */
 export function formatMoney(cents: number): string {
@@ -65,6 +67,16 @@ export function formatMonth(yearMonth: string): string {
 /** "Mar", from "2026-03", for chart axes */
 export function formatShortMonth(yearMonth: string): string {
   return shortMonth.format(parseISO(yearMonth))
+}
+
+/** "March 2026", from "2026-03" */
+export function formatLongMonth(yearMonth: string): string {
+  return longMonth.format(parseISO(yearMonth))
+}
+
+/** Today, as "Tuesday, December 15" */
+export function formatToday(): string {
+  return weekday.format(new Date())
 }
 
 /** "Today", "In 3 days" or "5 days overdue", from a number of days that is negative when overdue */
