@@ -1,6 +1,6 @@
-import { expect, rowNames, test } from './fixtures'
+import { cardOf, expect, rowNames, test } from './fixtures'
 
-test('E-1: the app opens on the dashboard, and every table shows sample data', async ({ page }) => {
+test('E-1: the app opens on the dashboard, and the tables and the board show sample data', async ({ page }) => {
   await page.goto('/')
   await expect(page.getByRole('heading', { level: 1, name: 'Dashboard' })).toBeVisible()
   await expect(page).toHaveTitle('Dashboard – Accountable')
@@ -19,6 +19,12 @@ test('E-1: the app opens on the dashboard, and every table shows sample data', a
     await expect(sections.getByRole('link', { name: section })).toHaveAttribute('aria-current', 'page')
     expect(await rowNames(page)).toContain(record)
   }
+
+  await sections.getByRole('link', { name: 'Pipeline' }).click()
+  await expect(page.getByRole('heading', { level: 1, name: 'Pipeline' })).toBeVisible()
+  await expect(page).toHaveTitle('Pipeline – Accountable')
+  await expect(sections.getByRole('link', { name: 'Pipeline' })).toHaveAttribute('aria-current', 'page')
+  await expect(cardOf(page, 'Website redesign', 'Proposal')).toContainText('Brightline Logistics')
 })
 
 test('E-2: an unknown address says so, and the skip link comes first', async ({ page }) => {

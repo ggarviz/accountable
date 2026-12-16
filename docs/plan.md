@@ -82,14 +82,14 @@ Code is grouped by business area. The top of `backend/` is shared by every area 
 | `src/lib/api.ts` | The fetch wrapper. It turns a 404 or a 422 into an error the pages can use, and tells the page when the server can't be reached |
 | `src/lib/queryKeys.ts` | Every TanStack Query key, in one place, so a change in one area can refresh another. A won deal refreshes contacts, organizations and timelines, and from phase 5 the dashboard (DASH-9) |
 | `src/lib/format.ts` | FMT: money, short money, dates, dates with times, months, days away and percentages. Also reading a typed amount into cents, for `MoneyInput` |
-| `src/lib/forms.ts`, `styles.ts`, `useRecordDialog.ts`, `useReturnFocus.ts`, then `useFormSubmit.ts` and `useRecordId.ts` (3) | What the areas' forms and pages share: optional text and changed fields, the link style, which record a dialog is open on, putting the focus back when it closes, saving a form and showing what the server refused, and the record's id in the address |
+| `src/lib/forms.ts`, `styles.ts`, `useRecordDialog.ts`, `useReturnFocus.ts`, then `useFormSubmit.ts` and `useRecordId.ts` (3), `usePageTitle.ts` and `reducedMotion.ts` (4) | What the areas' forms and pages share: optional text and changed fields, the link style, which record a dialog is open on, putting the focus back when it closes, saving a form and showing what the server refused, the record's id in the address, the browser tab's title, and whether the computer asks for reduced motion |
 | `src/components/ui/` | shadcn/ui's button, dialog, alert-dialog, dropdown-menu, popover, command, checkbox, tooltip, input, textarea, label, select and skeleton |
 | `src/components/` | Shared components, which know nothing about the CRM:<br>• page frame: `Layout.tsx` (skip link, top bar, main area), `TopBar.tsx`, `PageHeader.tsx`, `ServerBanner.tsx`, `NotFound.tsx`, `EmptyState.tsx`;<br>• tables: `DataTable.tsx`, `tableAddress.ts` (search, filter, sort and page in the address), `FilterChips.tsx`, `IconButton.tsx`, `Badge.tsx`;<br>• dialogs and fields: `DeleteDialog.tsx` (the area that opens it passes the delete-impact address and its wording), `FormDialog.tsx`, `FormError.tsx` (3), `Field.tsx`, `EntityCombobox.tsx`, `MoneyInput.tsx`, `DateInput.tsx` (3);<br>• record pages (3): `RecordPage.tsx` (the frame, its sections, and what shows while there's no record), `DetailList.tsx`, `AlertPill.tsx` |
 | `src/features/organizations/` | `organization.ts` (its types and the DEL-1 wording for an organization), `queries.ts` (its hooks for loading and saving), `OrganizationsPage.tsx` and `OrganizationForm.tsx`, then `OrganizationPage.tsx`, `DeleteOrganizationDialog.tsx` and `Website.tsx` (3) |
 | `src/features/contacts/` | `contact.ts` (types, full name, sort key, statuses and their colors, delete wording), `queries.ts`, `StatusBadge.tsx`, `ContactsPage.tsx` and `ContactForm.tsx`, then `ContactPage.tsx`, `ContactList.tsx`, `DeleteContactDialog.tsx` and `Email.tsx` (3) |
-| `src/features/deals/` | `deal.ts`: the types, the delete wording, and the stage table, matching the backend's, with each stage's color, tint and text color on its fill (5.2). `queries.ts`, with the `['deals']` list the table and the board share. `StageBadge.tsx`, `LatePill.tsx`, `NewDealButton.tsx`, `DealsPage.tsx` and `DealForm.tsx`, then `DealPage.tsx`, `StageBar.tsx`, `ReopenDialog.tsx`, `CloseDealDialog.tsx`, `DealList.tsx` and `DeleteDealDialog.tsx` (3) |
+| `src/features/deals/` | `deal.ts`: the types, the delete wording, and the stage table, matching the backend's, with each stage's color, tint and text color on its fill (5.2). `queries.ts`, with the `['deals']` list the table and the board share. `StageBadge.tsx`, `LatePill.tsx`, `NewDealButton.tsx`, `DealsPage.tsx` and `DealForm.tsx`, then `DealPage.tsx`, `StageBar.tsx`, `ReopenDialog.tsx`, `CloseDealDialog.tsx`, `DealList.tsx` and `DeleteDealDialog.tsx` (3). `MoveDialog.tsx` (4), the question the stage bar and the board ask before closing or reopening a deal |
 | `src/features/activities/` (3) | `activity.ts` (types, icons and their colors, delete wording), `queries.ts`, `ActivityFields.tsx` (the fields the form and the dialog share), `ActivityForm.tsx`, `ActivityDialog.tsx`, `Timeline.tsx` and `TimelineEntry.tsx` |
-| `src/features/pipeline/` (4) | `PipelinePage.tsx`, `BoardHeader.tsx`, `Column.tsx`, `ColumnHeader.tsx` and `DealCard.tsx`. Also:<br>• `board.ts`: `applyMove` and the board totals, for the immediate update on a move;<br>• `keyboard.ts`, which moves a card by column and place;<br>• `announcements.ts`, for the screen reader;<br>• `KeyHint.tsx`, the key hints at the bottom of the screen |
+| `src/features/pipeline/` (4) | `PipelinePage.tsx`, `BoardHeader.tsx`, `DealBoard.tsx` (moving cards), `Column.tsx`, `ColumnHeader.tsx` and `DealCard.tsx`. Also:<br>• `queries.ts`: saving a move that already shows, and putting the card back when it fails;<br>• `board.ts`: `applyMove` and the board totals, for the immediate update on a move;<br>• `keyboard.ts`, which moves a card by column and place;<br>• `announcements.ts`, for the screen reader;<br>• `KeyHint.tsx`, the key hints at the bottom of the screen |
 | `src/features/dashboard/` (5) | `DashboardPage.tsx` (only a title until phase 5), `queries.ts`, and `range.ts`, the date range choices kept in the page address. The panels: `DateRange.tsx`, `RevenuePanel.tsx`, `RevenueChart.tsx`, `WonLostChart.tsx`, `WinRateBar.tsx`, `PipelineToday.tsx`, `FunnelRibbon.tsx`, `FollowUps.tsx` and `RecentActivity.tsx`. Also `ChartTable.tsx`, the hidden table of a chart's figures |
 | `src/test/` | `setup.ts`: Testing Library's matchers, and the browser features jsdom lacks. `app.tsx`: renders a component as the app does, with a made-up server |
 | `src/**/*.test.ts`, `src/**/*.test.tsx` | Proof F, beside the code they test |
@@ -345,7 +345,7 @@ Choices 13 and 14 came from that review, and the spec now says the same (Decisio
 
 ### Phase 4: The pipeline
 
-**Status:** Not started
+**Status:** Done (2026-12-16)
 
 **Read first:** spec 2.7, 2.8, the pipeline in 5.4, the column header and card in 5.5, and 5.7. Look at the mockup's pipeline screen.
 
@@ -376,7 +376,7 @@ Start with the keyboard move and its tests (E-26, E-27), before any styling. It'
 6. **Adding and opening:**
    - "Add deal" in each column (PIPE-4) puts the new deal at the top.
    - A click or Enter on a card opens the deal (PIPE-5).
-7. **Tests:** F-9 to F-11, E-18 to E-27 and E-39; the phase 4 parts of E-1, E-34, E-36 and E-37.
+7. **Tests:** F-9 to F-11 and F-21, E-18 to E-27 and E-39; the phase 4 parts of E-1, E-34, E-36 and E-37.
 
 **Done when:**
 
@@ -384,6 +384,21 @@ Start with the keyboard move and its tests (E-26, E-27), before any styling. It'
 - The board at 1440 × 900 matches the mockup's pipeline screenshot by eye.
 - A move with the keyboard alone has been tried by hand.
 - `docs/STATUS.md` is updated.
+
+**What building it settled:**
+
+- **A card in motion is a place,** a column and an index, for the pointer as well as the keyboard. The board shows the card at that place, so it always lands where it's shown. With the pointer, the card goes below every card whose middle is higher than its own.
+- **← and →** keep the card at the same index, or last in a shorter column.
+- **While a card moves with the keyboard,** Enter and Tab do nothing, and a click anywhere cancels the move. Otherwise the keys could go on moving a card the user had left.
+- **The board reads the keys of a move itself.** dnd-kit starts to listen a moment after Space, and on a busy computer it lost the keys pressed right away.
+- **The focus follows the card** into another column, and back when the move is cancelled. The board announces each step itself, with dnd-kit's own announcements turned off.
+- **While a dialog asks,** the card stays where it was dropped and the totals don't change. Cancel says "Move cancelled…" to a screen reader. If the move fails, the dialog stays open and says so.
+- **A failed move** puts back only its own card, so another move made meanwhile isn't lost. Moves are saved one at a time, in the order the cards were dropped, and the deals load again after the last one.
+- **Messages:** a move inside a column shows none, since the stage is the same.
+- **The count and the "+"** in a column's header sit on a lighter or darker patch, depending on the stage. The mockup's patch takes the count below AA on some stages.
+- **In columns under 210 px wide,** the header is a little tighter, so that "Negotiation" fits.
+- **Cards slide to make room** in columns of up to 30. In a longer one they move at once, because sliding them all held up the drag.
+- **The file with the board** is `DealBoard.tsx`. Windows doesn't tell `Board.tsx` from `board.ts` in an import.
 
 ### Phase 5: The dashboard, and the finish
 
@@ -528,8 +543,8 @@ File names are under `frontend/src/`.
 | F-6 | `features/deals/deal.test.ts` | Stage order and usual probabilities. The text on each solid stage color is Midnight or white, as 5.2 says | RULE-1, A11Y-1 | 2 |
 | F-7 | `features/organizations/organization.test.ts`, `features/contacts/contact.test.ts`, `features/deals/deal.test.ts`, `features/activities/activity.test.ts` | The four texts of DEL-1, with singular and plural, and with sentences whose count is zero left out. The activity's text comes in phase 3 | DEL-1 | 2, 3 |
 | F-8 | `features/dashboard/range.test.ts` | On Dec 15, 2026:<br>• Last 12 months and This year are 2026-01 to 2026-12;<br>• Last year is 2025-01 to 2025-12;<br>• a custom range that starts after it ends is refused;<br>• a range written to the page address reads back the same | DASH-2 | 5 |
-| F-9 | `features/pipeline/board.test.ts` | `applyMove` within and across columns gives the same order as the backend. It also applies the probability, and today's date on Won and Lost | RULE-1, RULE-4, RULE-8 | 4 |
-| F-10 | `features/pipeline/board.test.ts` | After a move, the board and column totals, expected revenue and each stage's share of the open value | PIPE-3 | 4 |
+| F-9 | `features/pipeline/board.test.ts` | `applyMove` within and across columns gives the same order as the backend. It also applies the probability, today's date on Won and Lost, and the close date of a reopened deal. A failed move puts the card back | RULE-1, RULE-4, RULE-8, PIPE-7 | 4 |
+| F-10 | `features/pipeline/board.test.ts` | After a move, the board and column totals, expected revenue and each stage's share of the open value | PIPE-3, RULE-6 | 4 |
 | F-11 | `features/pipeline/announcements.test.ts` | The sentences of 5.7 for picking up, moving over, dropping and cancelling | PIPE-6 | 4 |
 | F-12 | `components/DataTable.test.tsx` | Search ignores case and covers the text columns. A contact matches on first, last or full name | TBL-1, CON-2 | 2 |
 | F-13 | `components/DataTable.test.tsx` | Clicking a heading sorts the column, and clicking again reverses it, with `aria-sort` set | TBL-2, A11Y-4 | 2 |
@@ -538,8 +553,9 @@ File names are under `frontend/src/`.
 | F-16 | `features/dashboard/FunnelRibbon.test.tsx` | Given two different sets of funnel figures, the drawing follows each: bar heights follow value, the bands show the share, and the labels show stage, value and count. The hidden table lists the figures | DASH-6, A11Y-5 | 5 |
 | F-17 | `features/dashboard/RevenuePanel.test.tsx` | A win rate of 18 out of 26 shows 69%. A range with no wins shows "None yet" | DASH-3 | 5 |
 | F-18 | `features/contacts/ContactForm.test.tsx` | An email that doesn't look like one shows "Enter an email address like name@example.com." under the field. An empty email is accepted, and Phone takes any text | CON-5, FMT-5 | 2 |
-| F-19 | `features/deals/deal.test.ts` | Deals on another record's page list the open ones first, by close date, then the latest closed. The messages after a move and after saving the form name a new customer. The dialog before a move to Won names the main contact only when the win makes them a customer | ORG-3, CON-4, DEAL-8, FMT-4 | 3 |
+| F-19 | `features/deals/deal.test.ts` | Deals on another record's page list the open ones first, by close date, then the latest closed. The messages after a move and after saving the form name a new customer. The dialog before a move to Won names the main contact only when the win makes them a customer. Only a move that closes or reopens a deal asks first | ORG-3, CON-4, DEAL-7, DEAL-8, FMT-4 | 3, 4 |
 | F-20 | `features/activities/ActivityForm.test.tsx` | Logging an activity:<br>• it starts as a note, now, and an untouched time is left to the server;<br>• a time given is saved in UTC;<br>• errors show under their fields.<br>Editing one saves only what changed, and taking away the follow-up date takes away Done | ACT-1, ACT-2, FMT-3, FMT-5 | 3 |
+| F-21 | `features/pipeline/keyboard.test.ts` | Where each arrow key takes a card: one place up or down, or the next column at the same place, or last in a shorter one. It never skips an empty column, and stops at the ends | PIPE-6 | 4 |
 
 ### End-to-end tests (Playwright, installed Chrome, `e2e/`)
 
@@ -565,20 +581,20 @@ File names are under `frontend/src/`.
 | E-18 | `pipeline.spec.ts` | Dragging a card to another column changes its stage and probability, on the card and in the deals table | PIPE-2, RULE-1 | 4 | 4 |
 | E-19 | `pipeline.spec.ts` | Column and board totals change as soon as the card drops, while the test holds back the server's reply | PIPE-3, RULE-6 | 4 | 4 |
 | E-20 | `pipeline.spec.ts` | A card dragged to Won asks first. Cancel puts it back. Confirmed, it takes today's date, and its main contact becomes a customer | DEAL-8, RULE-4, RULE-5 | 4 | 4 |
-| E-21 | `pipeline.spec.ts` | A card dropped higher or lower in its own column, or in the middle of another, stays there after a refresh | RUN-4, PIPE-2, RULE-8 | 4 | 4 |
+| E-21 | `pipeline.spec.ts` | A card dropped higher or lower in its own column, or in the middle of another, stays there after a refresh. Held near the end of a long column, it scrolls, and the card can be dropped last | RUN-4, PIPE-2, RULE-8 | 4 | 4 |
 | E-22 | `pipeline.spec.ts` | Dragging a Won card to an open column asks for a close date. Cancel puts it back, and confirming moves it | DEAL-7 | 4 | 4 |
 | E-23 | `pipeline.spec.ts` | Add deal in the Proposal column opens the form with Proposal chosen. The new card is at the top, at 50% | PIPE-4, RULE-8 | 4 | 4 |
 | E-24 | `pipeline.spec.ts` | Late cards show "N days late". Clicking a card opens the deal | DEAL-4, PIPE-5 | 4 | 4 |
-| E-25 | `pipeline.spec.ts` | When the move fails, the card goes back and the message says "Couldn't move the deal. Try again." | PIPE-7, FMT-4 | 4 | 4 |
-| E-26 | `pipeline-keyboard.spec.ts` | With the keyboard alone:<br>• Tab to a card, then Space, → twice, ↓ and Space moves it;<br>• the live region says each sentence of 5.7;<br>• the move is still there after a refresh | PIPE-6, A11Y-2 | 4, 8 | 4 |
-| E-27 | `pipeline-keyboard.spec.ts` | Escape puts the card back, and Enter opens the deal. Reopening with the keyboard opens the dialog with the focus on the date, and a drop in Won or Lost opens its dialog with the focus on Cancel | PIPE-5, PIPE-6, DEAL-7, DEAL-8 | 4, 8 | 4 |
+| E-25 | `pipeline.spec.ts` | When the move fails, the card goes back and the message says "Couldn't move the deal. Try again." Two moves made before the first reply keep their order | PIPE-2, PIPE-7, FMT-4 | 4 | 4 |
+| E-26 | `pipeline-keyboard.spec.ts` | With the keyboard alone:<br>• Tab to a card, then Space, → twice, ↓ and Space moves it;<br>• the live region says each sentence of 5.7;<br>• the move is still there after a refresh;<br>• a card can go into an empty column, and stays in sight in a long one;<br>• keys pressed right after Space are not lost | PIPE-6, A11Y-2 | 4, 8 | 4 |
+| E-27 | `pipeline-keyboard.spec.ts` | Escape puts the card back, and so does a click somewhere else. Enter opens the deal. Reopening with the keyboard opens the dialog with the focus on the date, and a drop in Won or Lost opens its dialog with the focus on Cancel. The focus goes back to the card each time | PIPE-5, PIPE-6, DEAL-7, DEAL-8, A11Y-3 | 4, 8 | 4 |
 | E-28 | `dashboard.spec.ts` | The dashboard opens on Last 12 months. Both charts' tables have 12 months, and the figures show | DASH-2, DASH-3, DASH-5, A11Y-5 | 6 | 5 |
 | E-29 | `dashboard.spec.ts` | A deal created in the test and won on the pipeline raises revenue won and deals won by that deal, and the funnel's New and Won counts by one, with no refresh | DASH-3, DASH-6, DASH-9, RULE-7 | 6 | 5 |
 | E-30 | `dashboard.spec.ts` | Choosing Last year, then a custom range, changes the results and the funnel, and keeps the range in the address. Today's figures stay the same | DASH-2, DASH-6 | 6 | 5 |
 | E-31 | `dashboard.spec.ts` | A follow-up due in 3 days shows "In 3 days", after the overdue ones. Ticking Done removes it | ACT-3, DASH-7, DASH-9 | 5, 6 | 5 |
 | E-32 | `dashboard.spec.ts` | The stage blocks match the board's open column headers. Recent activity shows the latest stage change first | DASH-4, DASH-8 | 6 | 5 |
 | E-33 | `dashboard.spec.ts` | The keyboard reaches the chart points and funnel bars, and shows their tooltips | A11Y-2, A11Y-5 | 8 | 5 |
-| E-34 | `accessibility.spec.ts` | axe finds no WCAG AA problems, contrast included. Each phase adds the pages it builds:<br>• phase 2: the three tables, a late deal's row under the pointer, an open form with errors and an open delete dialog;<br>• phase 3: the three record pages, a missing record, and a late deal with an overdue follow-up, at every stage, with its menu and dialog open;<br>• phase 4: the pipeline;<br>• phase 5: the dashboard | A11Y-1, A11Y-4 | 7, 8 | 2, 3, 4, 5 |
+| E-34 | `accessibility.spec.ts` | axe finds no WCAG AA problems, contrast included. Each phase adds the pages it builds:<br>• phase 2: the three tables, a late deal's row under the pointer, an open form with errors and an open delete dialog;<br>• phase 3: the three record pages, a missing record, and a late deal with an overdue follow-up, at every stage, with its menu and dialog open;<br>• phase 4: the pipeline, at rest and while a card moves with the keyboard and the pointer;<br>• phase 5: the dashboard | A11Y-1, A11Y-4 | 7, 8 | 2, 3, 4, 5 |
 | E-35 | `accessibility.spec.ts` | With the keyboard alone:<br>• phase 2: a deal is added, edited and deleted; the delete dialog opens on Cancel; Escape closes dialogs and the focus goes back;<br>• phase 3: an activity is logged, marked done and opened from its menu, and a deal is moved and reopened with the stage bar; the focus goes back each time | A11Y-2, A11Y-3, DEL-1 | 8 | 2, 3 |
 | E-36 | `accessibility.spec.ts` | At 1024 px wide, no page scrolls sideways except the board. Each phase adds the pages it builds | A11Y-7 | 8 | 2, 3, 4, 5 |
 | E-37 | `accessibility.spec.ts` | With reduced motion asked for, nothing animates:<br>• phase 2: dialogs;<br>• phase 4: cards settling after a drop;<br>• phase 5: the charts drawing | A11Y-6 | 8 | 2, 4, 5 |
@@ -612,11 +628,11 @@ The success criteria ask for things no test can show. These are done by a person
 | 1. One command, dashboard, sample data | E-1, E-2, E-3, B-39, B-42 | H-1, H-2, H-4 |
 | 2. Add, find, sort, edit, delete; kept; reset | E-4, E-5, E-6, E-9, E-10, E-12, E-38, E-40, E-41, B-3, B-18 to B-24, B-43, F-7, F-12 to F-14, F-18 | H-3 |
 | 3. Filters and linked records | E-6, E-8, E-11, F-19 | |
-| 4. Pipeline moves, rules, totals, late deals | E-7, E-16, E-18 to E-27, E-39, B-4 to B-17, B-45, F-9 to F-11, F-19 | |
+| 4. Pipeline moves, rules, totals, late deals | E-7, E-16, E-18 to E-27, E-39, B-4 to B-17, B-45, F-9 to F-11, F-19, F-21 | |
 | 5. Activities, follow-ups, timelines | E-13 to E-17, E-31, B-25 to B-29, B-36, B-44, F-20 | |
 | 6. Dashboard figures and date range | E-28 to E-33, B-30 to B-38, F-8, F-16, F-17 | |
 | 7. Sharp, on brand, stunning dashboard | E-34 | H-5 |
-| 8. AA contrast, keyboard, Chrome and Edge | E-26, E-27, E-33 to E-37, F-6 | H-6, H-7 |
+| 8. AA contrast, keyboard, Chrome and Edge | E-26, E-27, E-33 to E-37, F-6, F-21 | H-6, H-7 |
 | 9. Used end to end, no console errors | Every E test, through the console guard | H-9 |
 
 ### Every spec ID, its phases and its proof
@@ -669,23 +685,23 @@ Every phase runs a test of each requirement it builds, apart from these exceptio
 | DEAL-4 | 1, 2, 4 | B-22 | E-7, E-24 | — |
 | DEAL-5 | 3 | — | E-11, E-16 | — |
 | DEAL-6 | 2 | F-15 | E-9 | — |
-| DEAL-7 | 1, 2, 3, 4 | B-8, B-16, F-15 | E-16, E-22, E-27 | — |
+| DEAL-7 | 1, 2, 3, 4 | B-8, B-16, F-15, F-19 | E-16, E-22, E-27 | — |
 | DEAL-8 | 3, 4 | F-19 | E-16, E-20, E-27 | — |
 | RULE-1 | 1 | B-4, B-14, F-6, F-9 | E-18 | — |
 | RULE-2 | 1 | B-5, B-14 | E-9 | — |
 | RULE-3 | 1 | B-6, B-14 | E-16 | — |
 | RULE-4 | 1 | B-7, B-8, B-14, F-9 | E-20 | — |
 | RULE-5 | 1, 3 | B-9, B-14, B-16, B-40, B-45 | E-9, E-16, E-20 | — |
-| RULE-6 | 1 | B-10 | E-19 | — |
+| RULE-6 | 1, 4 | B-10, F-10 | E-19 | — |
 | RULE-7 | 1 | B-11, B-40 | E-29 | — |
 | RULE-8 | 1 | B-12, F-9 | E-21, E-23 | — |
 | PIPE-1 | 4 | — | E-1, E-39 | — |
-| PIPE-2 | 1, 4 | B-13, B-14, B-15 | E-18, E-21 | — |
+| PIPE-2 | 1, 4 | B-13, B-14, B-15 | E-18, E-21, E-25 | — |
 | PIPE-3 | 4 | F-10 | E-19 | — |
 | PIPE-4 | 4 | — | E-23 | — |
 | PIPE-5 | 4 | — | E-24, E-27 | — |
-| PIPE-6 | 4 | F-11 | E-26, E-27 | H-7 |
-| PIPE-7 | 4 | — | E-25 | — |
+| PIPE-6 | 4 | F-11, F-21 | E-26, E-27 | H-7 |
+| PIPE-7 | 4 | F-9 | E-25 | — |
 | ACT-1 | 1, 3 | B-19, F-20 | E-13 | — |
 | ACT-2 | 1, 3 | B-18, F-20 | E-15 | — |
 | ACT-3 | 1, 3 | B-25 | E-17, E-31 | — |
@@ -711,7 +727,7 @@ Every phase runs a test of each requirement it builds, apart from these exceptio
 | FMT-5 | 2, 3 | F-4, F-15, F-18, F-20 | — | — |
 | A11Y-1 | 2, 3, 4, 5 | F-6 | E-34 | — |
 | A11Y-2 | 2, 3, 4, 5 | — | E-26, E-33, E-35 | — |
-| A11Y-3 | 2, 3 | — | E-35 | — |
+| A11Y-3 | 2, 3, 4 | — | E-27, E-35 | — |
 | A11Y-4 | 2 | F-13 | E-2, E-34 | — |
 | A11Y-5 | 5 | F-16 | E-28, E-33 | — |
 | A11Y-6 | 2, 4, 5 | — | E-37 | — |

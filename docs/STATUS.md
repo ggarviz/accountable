@@ -43,7 +43,7 @@
   - the Organizations, Contacts and Deals tables, with search, filters with counts, sorting and pages of 50, all kept in the page address;
   - forms to add and edit each kind of record, and a delete dialog that says what will happen to the linked records.
 
-  The dashboard and pipeline pages show only their titles for now.
+  The dashboard page shows only its title for now.
 
   `npm test` now runs three suites, and all pass: the 133 backend cases, 89 Vitest cases (F-1 to F-7, F-12 to F-15 and F-18) and 24 Playwright tests (E-2 to E-10 and E-40, and the phase 2 parts of E-1 and E-34 to E-37). `npm run dev` was also started on Windows in a window of its own: Chrome opened on the app, and Ctrl+C stopped both servers. This phase also fixed `npm test` on computers where pytest can't open the system's temp folder, such as the student's. `docs/plan.md` lists the other points phase 2 settled.
 
@@ -61,6 +61,16 @@
 
   The student then settled three points, the first two recorded in the spec as Decision 21: moving a deal to Won or Lost asks first, on the pipeline too; the deal form's message names a new customer; and Log activity stays white.
 
+- **Build, phase 4: the pipeline (2026-12-16).** The board has a column for each of the six stages, with every deal as a card, and:
+  - the totals of the open deals at the top, and each column's count, value, expected revenue and share in its header. They change as soon as a card drops;
+  - cards that move with the mouse, or with the keyboard alone (Space, the arrow keys, Space to drop, Escape to cancel), with the keys shown at the bottom of the screen and every step announced to screen readers;
+  - the same questions as the stage bar before a deal closes or reopens, and a card that goes back with a message when its move can't be saved;
+  - "Add deal" in each column, "12 days late" on late cards, and a click or Enter to open a deal.
+
+  `npm test` passes: 139 backend cases, 122 Vitest cases and 64 Playwright tests. They add F-9 to F-11, F-21, E-18 to E-27, E-39 and the phase 4 parts of E-1, E-34, E-36 and E-37. The board was also compared by eye with the mockup's screenshot at 1440 × 900, and checked at 1024 pixels wide, with very long text and with 250 more deals. With those, the board pauses for a moment when a card enters another column.
+
+  The keyboard moves were tried in Chrome by a script. A person, and a screen reader (H-7), haven't tried them yet. `docs/plan.md` lists the points phase 4 settled.
+
 ## Not started
 
-- Phase 4 of `docs/plan.md`: the pipeline.
+- Phase 5 of `docs/plan.md`: the dashboard, and the finish.

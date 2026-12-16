@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, test, vi } from 'vitest'
 
 import {
+  asksFirst,
   closeDateAfterStage,
   compareLinkedDeals,
   describeClosing,
@@ -124,6 +125,14 @@ describe("F-19: deals on another record's page, and moving one (ORG-3, CON-4, DE
       describeSave({ ...deal('Website redesign', 'won'), promoted_contact })
     expect(saved({ id: 1, name: 'Maria Chen' })).toBe('Deal saved. Maria Chen is now a customer.')
     expect(saved(null)).toBe('Deal saved.')
+  })
+
+  it('asks before a move that closes or reopens a deal', () => {
+    expect(asksFirst('proposal', 'won')).toBe(true)
+    expect(asksFirst('won', 'lost')).toBe(true)
+    expect(asksFirst('lost', 'new')).toBe(true)
+    expect(asksFirst('new', 'negotiation')).toBe(false)
+    expect(asksFirst('won', 'won')).toBe(false)
   })
 
   it('says what moving to Won or Lost will do', () => {

@@ -118,6 +118,37 @@ export function timeline(page: Page): Locator {
   return page.getByRole('region', { name: 'Timeline' }).getByRole('listitem')
 }
 
+/** A column of the board: "Proposal". */
+export function columnOf(page: Page, stage: string): Locator {
+  return page.getByRole('region', { name: stage, exact: true })
+}
+
+/** The card of the deal with this name, in the column given or in any. */
+export function cardOf(page: Page, name: string, stage?: string): Locator {
+  const where = stage === undefined ? page : columnOf(page, stage)
+  return where.getByRole('link').filter({ has: page.getByRole('heading', { level: 3, name, exact: true }) })
+}
+
+/** The names on a column's cards, top first. */
+export async function cardNames(page: Page, stage: string): Promise<string[]> {
+  return columnOf(page, stage).getByRole('heading', { level: 3 }).allTextContents()
+}
+
+/** Opens the board, once its cards are there. */
+export async function openBoard(page: Page) {
+  await page.goto('/pipeline')
+  await expect(cardOf(page, 'Website redesign')).toBeVisible()
+}
+
+/** Presses Tab until a control has the focus. */
+export async function tabTo(page: Page, control: Locator) {
+  for (let presses = 0; presses < 150; presses++) {
+    if (await control.evaluate((element) => element === document.activeElement)) return
+    await page.keyboard.press('Tab')
+  }
+  throw new Error('Tab never reached the control')
+}
+
 /** On a deal's page, moves it to Won or Lost with the stage bar, and confirms (DEAL-8). */
 export async function closeDeal(page: Page, stage: 'Won' | 'Lost') {
   await page.getByRole('button', { name: `Move to ${stage}` }).click()

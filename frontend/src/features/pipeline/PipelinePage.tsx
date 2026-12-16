@@ -1,5 +1,41 @@
-import { PageHeader } from '@/components/PageHeader'
+import { EmptyState } from '@/components/EmptyState'
+import { Skeleton } from '@/components/ui/skeleton'
+import { STAGES } from '@/features/deals/deal'
+import { useDeals } from '@/features/deals/queries'
+import { BoardHeader } from './BoardHeader'
+import { boardClass, ColumnFrame } from './Column'
+import { DealBoard } from './DealBoard'
 
+/** Every deal on one board, which fills the window under the top bar (PIPE, 5.4). */
 export function PipelinePage() {
-  return <PageHeader title="Pipeline" />
+  const { data: deals, isError } = useDeals()
+  return (
+    // 7.5rem is the top bar with its margins, and 16 px under the board.
+    <div className="-mb-6 flex h-[calc(100dvh-7.5rem)] min-h-[460px] flex-col gap-4">
+      <BoardHeader deals={deals} failed={isError} />
+      {deals ? <DealBoard /> : isError ? <FailedBoard /> : <LoadingBoard />}
+    </div>
+  )
+}
+
+function FailedBoard() {
+  return (
+    <div className="rounded-panel bg-panel shadow-soft">
+      <EmptyState>Couldn't load the deals.</EmptyState>
+    </div>
+  )
+}
+
+function LoadingBoard() {
+  return (
+    <div aria-busy className={boardClass}>
+      {STAGES.map(({ id }) => (
+        <ColumnFrame key={id} stage={id}>
+          <Skeleton className="h-[141px] shrink-0 rounded-[13px] bg-white/60" />
+          <Skeleton className="mt-2 h-[102px] shrink-0 rounded-card bg-white/60" />
+          <Skeleton className="mt-1.5 h-[102px] shrink-0 rounded-card bg-white/60" />
+        </ColumnFrame>
+      ))}
+    </div>
+  )
 }

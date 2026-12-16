@@ -1,4 +1,6 @@
-import { useEffect, type ReactNode } from 'react'
+import type { ReactNode } from 'react'
+
+import { usePageTitle } from '@/lib/usePageTitle'
 
 type Props = {
   title: string
@@ -9,9 +11,7 @@ type Props = {
 
 /** The page's one main heading, the browser tab's title, and the page's own controls on the right. */
 export function PageHeader({ title, badge, actions }: Props) {
-  useEffect(() => {
-    document.title = `${title} – Accountable`
-  }, [title])
+  usePageTitle(title)
 
   return (
     <header className="mb-5 flex min-h-10 items-center justify-between gap-6">

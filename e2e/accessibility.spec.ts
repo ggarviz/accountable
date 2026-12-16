@@ -1,9 +1,9 @@
 /** E-34 to E-37. Each phase adds the pages it builds. */
 
 import { AxeBuilder } from '@axe-core/playwright'
-import type { Locator, Page } from '@playwright/test'
+import type { Page } from '@playwright/test'
 
-import { closeDeal, expect, rowOf, test, timeline, unique } from './fixtures'
+import { cardOf, closeDeal, columnOf, expect, openBoard, rowOf, tabTo, test, timeline, unique } from './fixtures'
 
 const RECORDS = ['/organizations/1', '/contacts/1', '/deals/1']
 const PAGES = ['/', '/organizations', '/contacts', '/deals', '/pipeline', '/nowhere', ...RECORDS]
@@ -17,6 +17,7 @@ async function checkWithAxe(page: Page) {
 }
 
 async function open(page: Page, address: string) {
+  if (address === '/pipeline') return openBoard(page)
   await page.goto(address)
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
   if (TABLES.includes(address)) await expect(page.getByRole('rowheader').first()).toBeVisible()
@@ -110,6 +111,29 @@ test.describe('E-34: axe finds no WCAG AA problems, contrast included', () => {
     await checkWithAxe(page)
   })
 
+  test('on the board, while a card moves with the keyboard and the pointer', async ({ page, api }) => {
+    // Late, so that its red text is checked on the lifted card.
+    const { name } = await api.deal({ close_date: '2026-12-01' })
+    await openBoard(page)
+    const card = cardOf(page, name)
+    await card.focus()
+    await page.keyboard.press('Space')
+    await page.keyboard.press('ArrowRight')
+    await expect(page.getByText(`Moving ${name}`)).toBeVisible()
+    await checkWithAxe(page)
+    await page.keyboard.press('Escape')
+    await expect(page.getByText(`Moving ${name}`)).toBeHidden()
+
+    await card.hover()
+    await page.mouse.down()
+    const proposal = (await columnOf(page, 'Proposal').boundingBox())!
+    await page.mouse.move(proposal.x + proposal.width / 2, proposal.y + 300, { steps: 8 })
+    await expect(cardOf(page, name, 'Proposal')).toBeAttached()
+    await checkWithAxe(page)
+    await page.keyboard.press('Escape')
+    await page.mouse.up()
+  })
+
   test('on an open delete dialog', async ({ page }) => {
     await open(page, '/organizations')
     await page.getByRole('button', { name: 'Delete Brightline Logistics' }).click()
@@ -117,15 +141,6 @@ test.describe('E-34: axe finds no WCAG AA problems, contrast included', () => {
     await checkWithAxe(page)
   })
 })
-
-/** Presses Tab until the control has the focus, as a person would. */
-async function tabTo(page: Page, control: Locator) {
-  for (let presses = 0; presses < 150; presses++) {
-    if (await control.evaluate((element) => element === document.activeElement)) return
-    await page.keyboard.press('Tab')
-  }
-  throw new Error('Tab never reached the control')
-}
 
 test('E-35: a deal can be added, edited and deleted with the keyboard alone', async ({ page }) => {
   const name = unique('Keyboard deal')
@@ -278,7 +293,7 @@ test('E-35: an activity can be logged and edited, and a deal moved, with the key
   await expect(timeline(page).first()).toContainText('Moved from Won to Negotiation')
 })
 
-test('E-36: at 1024 px wide, no page scrolls sideways', async ({ page }) => {
+test('E-36: at 1024 px wide, no page scrolls sideways except the board', async ({ page }) => {
   await page.setViewportSize({ width: 1024, height: 768 })
   for (const address of [...PAGES, '/deals?filter=all']) {
     await open(page, address)
@@ -286,6 +301,12 @@ test('E-36: at 1024 px wide, no page scrolls sideways', async ({ page }) => {
     const extra = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
     expect(extra, address).toBe(0)
   }
+
+  await openBoard(page)
+  const lost = columnOf(page, 'Lost')
+  await expect(lost).not.toBeInViewport({ ratio: 0.5 })
+  await lost.getByRole('button', { name: 'Add deal to Lost' }).focus()
+  await expect(lost.getByRole('heading', { name: 'Lost' })).toBeInViewport()
 })
 
 test.describe('E-37: animations', () => {
@@ -295,8 +316,35 @@ test.describe('E-37: animations', () => {
     return page.getByRole('dialog').evaluate((dialog) => getComputedStyle(dialog).animationName)
   }
 
+  /** Drops a card in another column. Returns how many animations a script started. */
+  async function animationsOfDrop(page: Page, name: string) {
+    await page.addInitScript(() => {
+      const { animate } = Element.prototype
+      Element.prototype.animate = function (...options) {
+        document.documentElement.dataset.animated = String(Number(document.documentElement.dataset.animated ?? 0) + 1)
+        return animate.apply(this, options)
+      }
+    })
+    await openBoard(page)
+    await cardOf(page, name).hover()
+    await page.mouse.down()
+    const qualified = (await columnOf(page, 'Qualified').boundingBox())!
+    await page.mouse.move(qualified.x + qualified.width / 2, qualified.y + 300, { steps: 8 })
+    await expect(cardOf(page, name, 'Qualified')).toBeAttached()
+    const sliding = await page.evaluate(() => document.getAnimations().length)
+    await page.mouse.up()
+    await expect(cardOf(page, name, 'Qualified')).toContainText('25%')
+    const dropping = Number((await page.locator('html').getAttribute('data-animated')) ?? 0)
+    return { sliding, dropping }
+  }
+
   test('a dialog fades in', async ({ page }) => {
     expect(await animationOfDialog(page)).not.toBe('none')
+  })
+
+  test('a card settles after a drop', async ({ page, api }) => {
+    const { dropping } = await animationsOfDrop(page, (await api.deal()).name)
+    expect(dropping).toBeGreaterThan(0)
   })
 
   test.describe('when the computer asks for reduced motion', () => {
@@ -309,6 +357,10 @@ test.describe('E-37: animations', () => {
         () => [...document.querySelectorAll('*')].filter((element) => getComputedStyle(element).transitionProperty !== 'none').length,
       )
       expect(moving).toBe(0)
+    })
+
+    test('a card moves at once', async ({ page, api }) => {
+      expect(await animationsOfDrop(page, (await api.deal()).name)).toEqual({ sliding: 0, dropping: 0 })
     })
   })
 })

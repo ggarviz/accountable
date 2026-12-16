@@ -99,6 +99,14 @@ export function describeSave({ promoted_contact }: SavedDeal): string {
   return withNewCustomer('Deal saved.', promoted_contact)
 }
 
+/** The message when a move can't be saved (PIPE-7). */
+export const MOVE_FAILED = "Couldn't move the deal. Try again."
+
+/** Whether a move asks first: it closes the deal (DEAL-8), or reopens it and needs a close date (DEAL-7). */
+export function asksFirst(from: Stage, to: Stage): boolean {
+  return from !== to && !(isOpen(from) && isOpen(to))
+}
+
 /** What moving a deal to Won or Lost does, under "Move Website redesign to Won?" (DEAL-8). */
 export function describeClosing(
   deal: Pick<Deal, 'main_contact_name' | 'main_contact_is_customer'>,

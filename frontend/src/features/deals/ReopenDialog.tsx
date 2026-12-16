@@ -6,7 +6,7 @@ import { DateInput } from '@/components/DateInput'
 import { Field } from '@/components/Field'
 import { FormBody, FormDialog } from '@/components/FormDialog'
 import { daysFromToday, formatDate } from '@/lib/format'
-import { EXPECTED_CLOSE_DAYS, stageInfo, type Stage } from './deal'
+import { EXPECTED_CLOSE_DAYS, MOVE_FAILED, stageInfo, type Stage } from './deal'
 
 const schema = z.object({ close_date: z.string().min(1, 'Enter a close date.') })
 
@@ -40,6 +40,7 @@ function Fields({ stage, onClose, onReopen }: Pick<Props, 'stage' | 'onClose' | 
     <FormBody
       form={form}
       saveLabel={`Move to ${stageInfo(stage).label}`}
+      failedMessage={MOVE_FAILED}
       onCancel={onClose}
       onSave={async ({ close_date }) => {
         await onReopen(close_date)

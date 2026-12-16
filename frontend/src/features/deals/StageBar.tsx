@@ -4,10 +4,9 @@ import { toast } from 'sonner'
 
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { useRecordDialog } from '@/lib/useRecordDialog'
-import { CloseDealDialog } from './CloseDealDialog'
-import { describeMove, isOpen, STAGES, type Deal, type Stage } from './deal'
+import { asksFirst, describeMove, MOVE_FAILED, STAGES, type Deal, type Stage } from './deal'
+import { MoveDialog } from './MoveDialog'
 import { useMoveDeal } from './queries'
-import { ReopenDialog } from './ReopenDialog'
 
 /**
  * Six joined segments, New to Lost, with the deal's stage filled in. Each moves the deal there in one
@@ -25,8 +24,8 @@ export function StageBar({ deal }: { deal: Deal }) {
 
   function choose(stage: Stage) {
     if (isPending || stage === deal.stage) return
-    if (!isOpen(stage) || !isOpen(deal.stage)) asking.show(stage)
-    else moveTo(stage).catch(() => toast.error("Couldn't move the deal. Try again."))
+    if (asksFirst(deal.stage, stage)) asking.show(stage)
+    else moveTo(stage).catch(() => toast.error(MOVE_FAILED))
   }
 
   return (
@@ -62,24 +61,15 @@ export function StageBar({ deal }: { deal: Deal }) {
           </Tooltip>
         )
       })}
-      {asking.record &&
-        (isOpen(asking.record) ? (
-          <ReopenDialog
-            open={asking.open}
-            onClose={asking.close}
-            dealName={deal.name}
-            stage={asking.record}
-            onReopen={(closeDate) => moveTo(asking.record!, closeDate)}
-          />
-        ) : (
-          <CloseDealDialog
-            open={asking.open}
-            onClose={asking.close}
-            deal={deal}
-            stage={asking.record}
-            onConfirm={() => moveTo(asking.record!)}
-          />
-        ))}
+      {asking.record && (
+        <MoveDialog
+          open={asking.open}
+          onClose={asking.close}
+          deal={deal}
+          stage={asking.record}
+          onMove={(closeDate) => moveTo(asking.record!, closeDate)}
+        />
+      )}
     </div>
   )
 }

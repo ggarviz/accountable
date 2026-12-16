@@ -10,7 +10,7 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
 import { Button } from '@/components/ui/button'
-import { describeClosing, stageInfo, type Deal, type Stage } from './deal'
+import { describeClosing, MOVE_FAILED, stageInfo, type Deal, type Stage } from './deal'
 
 type Props = {
   open: boolean
@@ -51,7 +51,7 @@ function Content({ onClose, deal, stage, onConfirm }: Props) {
     <>
       <AlertDialogTitle>{`Move ${deal.name} to ${label}?`}</AlertDialogTitle>
       <AlertDialogDescription>{describeClosing(deal, stage)}</AlertDialogDescription>
-      <FormError>{state === 'failed' ? "Couldn't move the deal. Try again." : undefined}</FormError>
+      <FormError>{state === 'failed' ? MOVE_FAILED : undefined}</FormError>
       <AlertDialogFooter>
         <AlertDialogCancel>Cancel</AlertDialogCancel>
         <Button disabled={state === 'moving'} onClick={confirm}>{`Move to ${label}`}</Button>
