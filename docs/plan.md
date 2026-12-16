@@ -21,7 +21,7 @@ No app code exists yet, so almost every file is new. Each table shows the phase 
 
 | File | Change | Phase |
 |---|---|---|
-| `.gitignore` | Add `data/` | 1 |
+| `.gitignore` | Add `data/`, then `.pytest_tmp/` | 1, 2 |
 | `docs/STATUS.md` | How to install and run the app, then what each phase added | Every phase |
 | `docs/plan.md` | Each phase's status | Every phase |
 | `docs/spec.md` | Changes only if the student agrees to a correction found while building | — |
@@ -38,7 +38,7 @@ These stay as they are:
 |---|---|---|
 | `package.json` | npm scripts `dev`, `seed`, `test`, `test:backend`, `test:frontend` and `test:e2e`, with `frontend` as a workspace from phase 2. Dev dependencies: concurrently, `@playwright/test` and `@axe-core/playwright` | 1, 2 |
 | `package-lock.json` | Locked npm packages | 1 |
-| `pyproject.toml` | Python 3.12 project with fastapi, uvicorn, sqlalchemy and pydantic. A dev group with pytest and httpx2, which Starlette's test client asks for in place of httpx. pytest settings `testpaths = ["backend/tests"]` and `pythonpath = ["."]` | 1 |
+| `pyproject.toml` | Python 3.12 project with fastapi, uvicorn, sqlalchemy and pydantic. A dev group with pytest and httpx2, which Starlette's test client asks for in place of httpx. pytest settings `testpaths = ["backend/tests"]` and `pythonpath = ["."]`, and from phase 2 a temporary folder in the repo, `.pytest_tmp/` | 1, 2 |
 | `uv.lock`, `.python-version` | Locked Python packages, and the Python version, 3.12 | 1 |
 | `scripts/dev.mjs` | Starts the app (RUN-1); see phase 2 | 2 |
 | `playwright.config.ts` | End-to-end test settings; see phase 2 | 2 |
@@ -72,9 +72,9 @@ Code is grouped by business area. The top of `backend/` is shared by every area 
 
 | File | What it holds |
 |---|---|
-| `package.json` | Scripts `dev`, `build` and `test` (`vitest run`) |
+| `package.json` | Scripts `dev`, `build`, `typecheck` and `test`, which checks the types and then runs Vitest |
 | `index.html`, `public/favicon.svg` | The page, and an icon so no request gets a 404 |
-| `vite.config.ts` | Covers four things:<br>• the React and Tailwind plugins;<br>• the port from `ACCOUNTABLE_WEB_PORT` (default 5173, `strictPort`);<br>• `/api` passed to `127.0.0.1` on `ACCOUNTABLE_API_PORT` (default 8000);<br>• Vitest with jsdom and `TZ=America/Los_Angeles`, set before the tests start |
+| `vite.config.ts` | Covers five things:<br>• the React and Tailwind plugins;<br>• the port from `ACCOUNTABLE_WEB_PORT` (default 5173, `strictPort`);<br>• one Vite cache for each port, so the tests can run beside `npm run dev`;<br>• `/api` passed to `127.0.0.1` on `ACCOUNTABLE_API_PORT` (default 8000);<br>• Vitest with jsdom and `TZ=America/Los_Angeles`, set before the tests start |
 | `tsconfig.json`, `tsconfig.app.json`, `tsconfig.node.json` | TypeScript settings |
 | `components.json` | shadcn/ui settings |
 | `src/main.tsx`, `src/App.tsx` | The router, QueryClient, Sonner's Toaster and the pages of spec 4.4, taken from each area |
@@ -82,15 +82,16 @@ Code is grouped by business area. The top of `backend/` is shared by every area 
 | `src/lib/api.ts` | The fetch wrapper. It turns a 404 or a 422 into an error the pages can use, and tells the page when the server can't be reached |
 | `src/lib/queryKeys.ts` | Every TanStack Query key, in one place, so a change in one area can refresh another. A won deal refreshes contacts, organizations and timelines, and from phase 5 the dashboard (DASH-9) |
 | `src/lib/format.ts` | FMT: money, short money, dates, dates with times, months, days away and percentages. Also reading a typed amount into cents, for `MoneyInput` |
+| `src/lib/forms.ts`, `styles.ts`, `useRecordDialog.ts`, `useReturnFocus.ts` | What the areas' forms and pages share: optional text and changed fields, the link style, which record a dialog is open on, and putting the focus back when it closes |
 | `src/components/ui/` | shadcn/ui's button, dialog, alert-dialog, dropdown-menu, popover, command, checkbox, tooltip, input, textarea, label, select and skeleton |
-| `src/components/` | Shared components, which know nothing about the CRM:<br>• page frame: `Layout.tsx` (skip link, top bar, main area), `TopBar.tsx`, `ServerBanner.tsx`, `NotFound.tsx`, `EmptyState.tsx`;<br>• tables: `DataTable.tsx`, `FilterChips.tsx`;<br>• dialogs and fields: `DeleteDialog.tsx` (the area that opens it passes the delete-impact address and its wording), `EntityCombobox.tsx`, `MoneyInput.tsx` |
+| `src/components/` | Shared components, which know nothing about the CRM:<br>• page frame: `Layout.tsx` (skip link, top bar, main area), `TopBar.tsx`, `PageHeader.tsx`, `ServerBanner.tsx`, `NotFound.tsx`, `EmptyState.tsx`;<br>• tables: `DataTable.tsx`, `tableAddress.ts` (search, filter, sort and page in the address), `FilterChips.tsx`, `IconButton.tsx`, `Badge.tsx`;<br>• dialogs and fields: `DeleteDialog.tsx` (the area that opens it passes the delete-impact address and its wording), `FormDialog.tsx`, `Field.tsx`, `EntityCombobox.tsx`, `MoneyInput.tsx` |
 | `src/features/organizations/` | `organization.ts` (its types and the DEL-1 wording for an organization), `queries.ts` (its hooks for loading and saving), `OrganizationsPage.tsx` and `OrganizationForm.tsx`, then `OrganizationPage.tsx` (3) |
 | `src/features/contacts/` | `contact.ts` (types, full name, sort key, statuses and their colors, delete wording), `queries.ts`, `StatusBadge.tsx`, `ContactsPage.tsx` and `ContactForm.tsx`, then `ContactPage.tsx` (3) |
-| `src/features/deals/` | `deal.ts`: the types, the delete wording, and the stage table, matching the backend's, with each stage's color, tint and text color on its fill (5.2). `queries.ts`, with the `['deals']` list the table and the board share. `StageBadge.tsx`, `LatePill.tsx`, `DealsPage.tsx` and `DealForm.tsx`, then `DealPage.tsx`, `StageBar.tsx` and `ReopenDialog.tsx` (3) |
+| `src/features/deals/` | `deal.ts`: the types, the delete wording, and the stage table, matching the backend's, with each stage's color, tint and text color on its fill (5.2). `queries.ts`, with the `['deals']` list the table and the board share. `StageBadge.tsx`, `LatePill.tsx`, `NewDealButton.tsx`, `DealsPage.tsx` and `DealForm.tsx`, then `DealPage.tsx`, `StageBar.tsx` and `ReopenDialog.tsx` (3) |
 | `src/features/activities/` (3) | `activity.ts` (types, delete wording), `queries.ts`, `ActivityForm.tsx`, `ActivityDialog.tsx`, `Timeline.tsx` and `TimelineEntry.tsx` |
 | `src/features/pipeline/` (4) | `PipelinePage.tsx`, `BoardHeader.tsx`, `Column.tsx`, `ColumnHeader.tsx` and `DealCard.tsx`. Also:<br>• `board.ts`: `applyMove` and the board totals, for the immediate update on a move;<br>• `keyboard.ts`, which moves a card by column and place;<br>• `announcements.ts`, for the screen reader;<br>• `KeyHint.tsx`, the key hints at the bottom of the screen |
 | `src/features/dashboard/` (5) | `DashboardPage.tsx` (only a title until phase 5), `queries.ts`, and `range.ts`, the date range choices kept in the page address. The panels: `DateRange.tsx`, `RevenuePanel.tsx`, `RevenueChart.tsx`, `WonLostChart.tsx`, `WinRateBar.tsx`, `PipelineToday.tsx`, `FunnelRibbon.tsx`, `FollowUps.tsx` and `RecentActivity.tsx`. Also `ChartTable.tsx`, the hidden table of a chart's figures |
-| `src/test/setup.ts` | Testing Library's matchers |
+| `src/test/` | `setup.ts`: Testing Library's matchers, and the browser features jsdom lacks. `app.tsx`: renders a component as the app does, with a made-up server |
 | `src/**/*.test.ts`, `src/**/*.test.tsx` | Proof F, beside the code they test |
 
 ### End-to-end tests, `e2e/` (phase 2; each later phase adds its own files)
@@ -225,7 +226,7 @@ Choices 13 and 14 came from that review, and the spec now says the same (Decisio
 
 ### Phase 2: The app shell and the three tables
 
-**Status:** Not started
+**Status:** Done (2026-12-16)
 
 **Read first:** spec 2.1 to 2.6 and 2.12 to 2.13, then 4.2, 4.4 and 5.1 to 5.7. Look at the mockup's top bar.
 
@@ -280,6 +281,21 @@ Choices 13 and 14 came from that review, and the spec now says the same (Decisio
 - `npm run dev`, run by hand once on this Windows computer, opens the browser on the app, and Ctrl+C stops both servers.
 - The tables and forms look like the brand by eye.
 - `docs/STATUS.md` has a "How to run" section.
+
+**What building it settled:**
+
+- **Hovered table rows** use the page background. Spec 5.2 said Lane, where a link has 4.36:1 contrast and a late date 4.30:1, below the 4.5:1 that A11Y-1 asks for. On the page background they have 4.67:1 and 4.60:1. The student agreed, and the spec records it as Decision 20.
+- **Search** covers the columns of text: names, organizations, industries, emails and the like. Stages and statuses have their filter instead.
+- **Sorting** goes back to the first page, as a new search or filter does. Blank values come last in both directions.
+- **The address** changes in place, so Back leaves the table rather than undoing one typed letter at a time.
+- **New deal** is in the top bar on every page, so the Deals page has no second one. "New organization" and "New contact" are white buttons, which leaves one Sea Green button on a page.
+- **The deal form** fills in today for Won and Lost, where the backend would do the same. When the stage changes, it sends the probability and the close date with it, so the deal gets exactly what the form shows.
+- **Dates** are typed in the browser's own date box, which follows the computer's format. The date shows below it in the app's format, such as "Jan 15, 2027".
+- **Industry** suggests through the browser's own list (`<datalist>`), since any text is allowed.
+- **shadcn/ui** now joins class names with its own `cn` package, in place of clsx and tailwind-merge.
+- **Vite 8** refuses to start two servers on one cache, so each port has its own.
+- **pytest's temporary folder** is now `.pytest_tmp/` in the repo. On this computer the usual one, in the system's temp folder, refuses access, so `npm test` failed in any terminal without a special setting.
+- **After Ctrl+C**, `npm run dev` hides what the two servers print while they close, which reads like a failure, and says "Accountable has stopped."
 
 ### Phase 3: Record pages, activities and timelines
 
@@ -500,7 +516,7 @@ File names are under `frontend/src/`.
 | F-12 | `components/DataTable.test.tsx` | Search ignores case and covers the text columns. A contact matches on first, last or full name | TBL-1, CON-2 | 2 |
 | F-13 | `components/DataTable.test.tsx` | Clicking a heading sorts the column, and clicking again reverses it, with `aria-sort` set | TBL-2, A11Y-4 | 2 |
 | F-14 | `components/DataTable.test.tsx` | 120 rows show "1–50 of 120", Next shows 51–100, and a new search goes back to page 1. Also the row count, and the empty and no-match texts | TBL-5, TBL-7 | 2 |
-| F-15 | `features/deals/DealForm.test.tsx` | Choosing a stage fills in its probability, which can then be changed. Changing a deal from Won to an open stage sets the close date to today + 30. Errors show under their fields in FMT-5's words | DEAL-6, DEAL-7, FMT-5 | 2 |
+| F-15 | `features/deals/DealForm.test.tsx`, `features/deals/deal.test.ts` | Choosing a stage fills in its probability, which can then be changed. Changing a deal from Won to an open stage sets the close date to today + 30. Errors show under their fields in FMT-5's words | DEAL-6, DEAL-7, FMT-5 | 2 |
 | F-16 | `features/dashboard/FunnelRibbon.test.tsx` | Given two different sets of funnel figures, the drawing follows each: bar heights follow value, the bands show the share, and the labels show stage, value and count. The hidden table lists the figures | DASH-6, A11Y-5 | 5 |
 | F-17 | `features/dashboard/RevenuePanel.test.tsx` | A win rate of 18 out of 26 shows 69%. A range with no wins shows "None yet" | DASH-3 | 5 |
 | F-18 | `features/contacts/ContactForm.test.tsx` | An email that doesn't look like one shows "Enter an email address like name@example.com." under the field. An empty email is accepted, and Phone takes any text | CON-5, FMT-5 | 2 |
@@ -542,7 +558,7 @@ File names are under `frontend/src/`.
 | E-31 | `dashboard.spec.ts` | A follow-up due in 3 days shows "In 3 days", after the overdue ones. Ticking Done removes it | ACT-3, DASH-7, DASH-9 | 5, 6 | 5 |
 | E-32 | `dashboard.spec.ts` | The stage blocks match the board's open column headers. Recent activity shows the latest stage change first | DASH-4, DASH-8 | 6 | 5 |
 | E-33 | `dashboard.spec.ts` | The keyboard reaches the chart points and funnel bars, and shows their tooltips | A11Y-2, A11Y-5 | 8 | 5 |
-| E-34 | `accessibility.spec.ts` | axe finds no WCAG AA problems, contrast included. Each phase adds the pages it builds:<br>• phase 2: the three tables, an open form and an open delete dialog;<br>• phase 3: the three record pages;<br>• phase 4: the pipeline;<br>• phase 5: the dashboard | A11Y-1, A11Y-4 | 7, 8 | 2, 3, 4, 5 |
+| E-34 | `accessibility.spec.ts` | axe finds no WCAG AA problems, contrast included. Each phase adds the pages it builds:<br>• phase 2: the three tables, a late deal's row under the pointer, an open form with errors and an open delete dialog;<br>• phase 3: the three record pages;<br>• phase 4: the pipeline;<br>• phase 5: the dashboard | A11Y-1, A11Y-4 | 7, 8 | 2, 3, 4, 5 |
 | E-35 | `accessibility.spec.ts` | With the keyboard alone:<br>• phase 2: a deal is added, edited and deleted; the delete dialog opens on Cancel; Escape closes dialogs and the focus goes back;<br>• phase 3: an activity is logged and a deal is moved with the stage bar | A11Y-2, A11Y-3, DEL-1 | 8 | 2, 3 |
 | E-36 | `accessibility.spec.ts` | At 1024 px wide, no page scrolls sideways except the board. Each phase adds the pages it builds | A11Y-7 | 8 | 2, 3, 4, 5 |
 | E-37 | `accessibility.spec.ts` | With reduced motion asked for, nothing animates:<br>• phase 2: dialogs;<br>• phase 4: cards settling after a drop;<br>• phase 5: the charts drawing | A11Y-6 | 8 | 2, 4, 5 |

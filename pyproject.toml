@@ -21,4 +21,6 @@ package = false
 
 [tool.pytest.ini_options]
 testpaths = ["backend/tests"]
+# The tests' databases go here, not in the computer's own temp folder, which can refuse access.
+addopts = "--basetemp=.pytest_tmp"
 pythonpath = ["."]

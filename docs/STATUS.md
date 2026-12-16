@@ -1,20 +1,23 @@
 # Status
 
-## How to install and run
+## How to run
 
-So far there is only the backend. Phase 2 adds the frontend and `npm run dev`.
-
-1. **Install the tools:**
+1. **Install the tools,** once:
    - Node 24 or later, from nodejs.org.
    - uv, which installs Python 3.12 and the Python packages:
      - Windows (PowerShell): `powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"`
      - Mac and Linux: `curl -LsSf https://astral.sh/uv/install.sh | sh`
-2. **Install the packages,** from the repo root: `uv sync`, then `npm install`.
-3. **Run the backend:** `uv run uvicorn backend.main:app --host 127.0.0.1 --port 8000`.
+   - Google Chrome, for the end-to-end tests.
+2. **Start the app,** from the repo root: `npm run dev`.
+   - It installs any missing packages, starts the backend and the frontend, and opens the browser at http://localhost:5173.
    - The first start creates `data/accountable.db` and fills it with the sample data.
-   - Check it at http://127.0.0.1:8000/api/health.
-4. **Reset to the sample data:** `npm run seed`. It first copies the database to `data/accountable.backup.db`, replacing any earlier copy, and prints where the copy is.
-5. **Run the tests:** `npm test`. For now it runs the backend tests with pytest, on a database of their own.
+   - Ctrl+C stops it.
+   - If port 5173 or 8000 is taken, set `ACCOUNTABLE_WEB_PORT` or `ACCOUNTABLE_API_PORT` to a free one.
+3. **Reset to the sample data:** `npm run seed`. It first copies the database to `data/accountable.backup.db`, replacing any earlier copy, and prints where the copy is.
+4. **Run the tests:** `npm test`. It takes two to three minutes, and stops at the first suite that fails.
+   - It runs the backend tests (pytest), the frontend tests (Vitest) and the end-to-end tests (Playwright, in Chrome). Each also runs alone: `npm run test:backend`, `npm run test:frontend` and `npm run test:e2e`.
+   - The tests have databases and ports of their own, so they never touch your data and can run while the app is open.
+   - On a computer where `npm run dev` has never run, run `npm install` first.
 
 ## Done
 
@@ -34,6 +37,18 @@ So far there is only the backend. Phase 2 adds the frontend and `npm run dev`.
 
   The project files are new: `pyproject.toml`, `uv.lock`, `.python-version` and the root `package.json`. The 43 backend tests, B-1 to B-43, are in 133 pytest cases, and all pass. Building it added `backend/api.py`, the parts every area's routes share, and turned off FastAPI's `/docs` page, which loads its scripts from the internet (RUN-5). The spec records both as Decision 19, and `docs/plan.md` lists them with the other points phase 1 settled.
 
+- **Build, phase 2: the app shell and the three tables (2026-12-16).** The frontend, in React and TypeScript with the brand's look, with:
+  - `npm run dev`, which starts everything and opens the browser;
+  - the top bar, a title for every page, "Page not found", and a banner when the server can't be reached;
+  - the Organizations, Contacts and Deals tables, with search, filters with counts, sorting and pages of 50, all kept in the page address;
+  - forms to add and edit each kind of record, and a delete dialog that says what will happen to the linked records.
+
+  The dashboard and pipeline pages show only their titles, and record names link to pages that come in phase 3, so those links show "Page not found" for now.
+
+  `npm test` now runs three suites, and all pass: the 133 backend cases, 89 Vitest cases (F-1 to F-7, F-12 to F-15 and F-18) and 24 Playwright tests (E-2 to E-10 and E-40, and the phase 2 parts of E-1 and E-34 to E-37). `npm run dev` was also started on Windows in a window of its own: Chrome opened on the app, and Ctrl+C stopped both servers. This phase also fixed `npm test` on computers where pytest can't open the system's temp folder, such as the student's. `docs/plan.md` lists the other points phase 2 settled.
+
+  The student then settled three points, recorded in the spec as Decision 20: hovered table rows use the page background, where links and late dates meet AA contrast; the search leaves out stages and statuses; and the browser's own date box stays.
+
 ## Not started
 
-- Phase 2 of `docs/plan.md`: the app shell and the three tables. There is no frontend yet.
+- Phase 3 of `docs/plan.md`: record pages, activities and timelines.

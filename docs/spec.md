@@ -28,6 +28,7 @@ These are the concerns from the first draft and the other choices settled in the
 17. **From the plan review (2026-12-15):** `npm run seed` keeps a copy of the data it replaces (RUN-3), and the labels for how far off a follow-up is start with a capital letter, as in the mockup (DASH-7).
 18. **Code layout (review of the plan, 2026-12-15):** code is grouped by business area, with shared code that knows nothing about the CRM (4.1), so that new areas of the Business OS can be added beside it. The MVP has no database migrations; the first change to a table after real data exists adds one (3).
 19. **From building phase 1 (2026-12-15):** what every area's routes share lives in `backend/api.py`, beside the other shared modules (4.1): a database connection per request, the 404 and 422 replies, and the text fields. FastAPI's `/docs` and `/redoc` pages are turned off, because they load their scripts from the internet (RUN-5).
+20. **From building phase 2 (2026-12-16):** hovered table rows use the page background in place of Lane, because links and late dates on Lane fall below AA contrast (5.2, A11Y-1). The student also confirmed two choices: the tables' search leaves out stages and statuses, which have their filters (TBL-1), and dates are typed in the browser's own date box, with the date in the app's format below it (FMT-1).
 
 ## 1. Scope
 
@@ -343,9 +344,9 @@ Contrast is measured against white (W) and the page background (P).
 
 | Role | Color | Use |
 |---|---|---|
-| Page background | `#F0F4F5` | Behind everything |
+| Page background | `#F0F4F5` | Behind everything, and hovered table rows |
 | Panel | `#FFFFFF` | Panels, cards, dialogs, tables |
-| Lane | `#E6EDEF` | Pipeline columns, hovered table rows |
+| Lane | `#E6EDEF` | Pipeline columns |
 | Ink | Midnight `#073B4C` | Body text and headings (12.08:1 W, 10.91:1 P) |
 | Muted ink | `#4F6B75` | Secondary text, placeholders, axis labels (5.69:1 W, 5.14:1 P, 4.80:1 on Lane) |
 | Divider | `#DCE5E8` | Table row lines and dividers inside panels, never as panel outlines |

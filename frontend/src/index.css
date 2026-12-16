@@ -1,0 +1,96 @@
+@import 'tailwindcss';
+@import 'tw-animate-css';
+
+/* The brand's fonts, bundled so they work with no internet connection (RUN-5). */
+@import '@fontsource-variable/instrument-sans';
+@import '@fontsource/instrument-serif/400.css';
+@import '@fontsource/instrument-serif/400-italic.css';
+@import '@fontsource-variable/jetbrains-mono';
+
+/* The colors, fonts and corners of docs/spec.md 5.2 and 5.3. Tailwind's own palette is turned off,
+   so only these colors can be used. The stage and status colors are in their own features. */
+@theme {
+  --font-sans: 'Instrument Sans Variable', system-ui, sans-serif;
+  --font-serif: 'Instrument Serif', Georgia, serif;
+  --font-mono: 'JetBrains Mono Variable', ui-monospace, monospace;
+
+  --color-*: initial;
+  --color-white: #ffffff;
+
+  --color-page: #f0f4f5;
+  --color-panel: #ffffff;
+  --color-lane: #e6edef;
+  --color-ink: #073b4c;
+  --color-muted-ink: #4f6b75;
+  --color-divider: #dce5e8;
+  --color-control: #7d959c;
+  --color-focus: #118ab2;
+  --color-mist: #cdd8db;
+
+  --color-sea: #06d6a0;
+  --color-sea-ink: #037d5d;
+  --color-sea-tint: #e6fbf5;
+  --color-marigold: #ffc145;
+  --color-marigold-ink: #946300;
+  --color-marigold-tint: #fff6e3;
+  --color-coral: #f78c6b;
+  --color-coral-ink: #cb380b;
+  --color-coral-tint: #feeee9;
+  --color-cerulean: #118ab2;
+  --color-cerulean-ink: #0f7698;
+  --color-cerulean-tint: #e5f2f7;
+  --color-raspberry: #ef476f;
+  --color-raspberry-ink: #d91342;
+  --color-raspberry-tint: #fde9ee;
+
+  --radius-hero: 24px;
+  --radius-panel: 20px;
+  --radius-card: 12px;
+  --radius-control: 10px;
+
+  --shadow-soft: 0 1px 2px rgb(7 59 76 / 0.05);
+  --shadow-float: 0 16px 40px rgb(7 59 76 / 0.18), 0 2px 6px rgb(7 59 76 / 0.08);
+}
+
+/* Amounts, percentages, counts and dates: JetBrains Mono, with digits of one width so they line up. */
+@utility num {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+@layer base {
+  html {
+    color-scheme: light;
+  }
+
+  body {
+    @apply bg-page font-sans text-sm text-ink antialiased;
+  }
+
+  /* One focus ring everywhere: 2 px of Cerulean with a 2 px gap (5.2). */
+  :focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+  }
+
+  ::placeholder {
+    color: var(--color-muted-ink);
+    opacity: 1;
+  }
+
+  button:not(:disabled),
+  [role='option'] {
+    cursor: pointer;
+  }
+}
+
+/* A11Y-6: nothing moves when the computer asks for reduced motion. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}
