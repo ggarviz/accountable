@@ -1,0 +1,11 @@
+{
+  "name": "accountable",
+  "version": "0.1.0",
+  "private": true,
+  "description": "A sales CRM for small businesses",
+  "scripts": {
+    "seed": "uv run python -m backend.seed",
+    "test": "npm run test:backend",
+    "test:backend": "uv run pytest"
+  }
+}

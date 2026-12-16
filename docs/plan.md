@@ -38,7 +38,7 @@ These stay as they are:
 |---|---|---|
 | `package.json` | npm scripts `dev`, `seed`, `test`, `test:backend`, `test:frontend` and `test:e2e`, with `frontend` as a workspace from phase 2. Dev dependencies: concurrently, `@playwright/test` and `@axe-core/playwright` | 1, 2 |
 | `package-lock.json` | Locked npm packages | 1 |
-| `pyproject.toml` | Python 3.12 project with fastapi, uvicorn, sqlalchemy and pydantic. A dev group with pytest and httpx. pytest settings `testpaths = ["backend/tests"]` and `pythonpath = ["."]` | 1 |
+| `pyproject.toml` | Python 3.12 project with fastapi, uvicorn, sqlalchemy and pydantic. A dev group with pytest and httpx2, which Starlette's test client asks for in place of httpx. pytest settings `testpaths = ["backend/tests"]` and `pythonpath = ["."]` | 1 |
 | `uv.lock`, `.python-version` | Locked Python packages, and the Python version, 3.12 | 1 |
 | `scripts/dev.mjs` | Starts the app (RUN-1); see phase 2 | 2 |
 | `playwright.config.ts` | End-to-end test settings; see phase 2 | 2 |
@@ -53,6 +53,7 @@ Code is grouped by business area. The top of `backend/` is shared by every area 
 | `main.py` | `create_app()`: the FastAPI app, with `/api/health` and each area's router under `/api`. On start-up it creates and fills a new database (RUN-2). It's the only file that lists the areas |
 | `settings.py` | Reads `ACCOUNTABLE_DB` (default `data/accountable.db`) and `ACCOUNTABLE_TODAY` (`YYYY-MM-DD`). Has `today()` and `now()`, the only places the backend asks for the date or time. With `ACCOUNTABLE_TODAY` set, `now()` is that day at the current time of day, so records created in a test fall inside the test's date range |
 | `db.py` | The engine, the one `MetaData` that every area's tables join, and creating the tables. `PRAGMA foreign_keys = ON` on every connection. Everything specific to SQLite lives here, so a move to Postgres touches only this file |
+| `api.py` | What every area's routes share: one database connection and transaction per request, the 404 and 422 replies, the check that a linked record exists, and the required and optional text fields |
 | `seed.py` | `python -m backend.seed`. It copies the database to its backup file, empties it, and loads each area's sample data (RUN-3) |
 | `crm/__init__.py` | The CRM's router, made from the routers of its modules |
 | `crm/tables.py` | The five tables of spec 3 in SQLAlchemy Core: foreign keys set to `ON DELETE SET NULL` or `CASCADE` as the spec says, and a check that an activity has exactly one of `contact_id` and `deal_id` |
@@ -64,6 +65,7 @@ Code is grouped by business area. The top of `backend/` is shared by every area 
 | `crm/dashboard.py` | `GET /api/dashboard` and its figures, DASH-3 to DASH-8 |
 | `crm/sample_data.py` | The sample data of SAMPLE-1 to SAMPLE-4 |
 | `tests/conftest.py` | Fixtures: a temporary database file, today fixed at 2026-12-15, and a FastAPI `TestClient` |
+| `tests/helpers.py` | The tests' today, dates around it, and calls to the API that create records with sensible defaults |
 | `tests/test_db.py`, `tests/test_seed.py`, `tests/crm/test_*.py` | Proof B. The tests mirror the modules they test |
 
 ### Frontend, `frontend/` (phase 2 unless a phase is named)
@@ -108,7 +110,7 @@ Code is grouped by business area. The top of `backend/` is shared by every area 
 - **Test data:** tests use a database of their own. pytest uses a temporary file and the end-to-end tests use `data/e2e.db`. No test touches `data/accountable.db`.
 - **Where code goes:** code is grouped by business area, not by kind of code (spec 4.1):
   - **Areas:** each area keeps its routes, models and queries together, in `backend/crm/` and `frontend/src/features/<area>/`.
-  - **Shared code:** `main.py`, `settings.py`, `db.py` and `seed.py` in the backend, and `lib/` and `components/` in the frontend, know nothing about the CRM.
+  - **Shared code:** `main.py`, `settings.py`, `db.py`, `api.py` and `seed.py` in the backend, and `lib/` and `components/` in the frontend, know nothing about the CRM.
   - **Imports:** an area may use another area's code; the pipeline uses the deals' list and stage table. Shared code never imports an area.
   - **Growth:** a module becomes a package only when it outgrows one file, at around 400 lines. A new business area, such as invoicing, sits beside `backend/crm/` and gets its own folders in `features/`.
   - **No extra layers:** no service or repository layers, base classes or generic routers.
@@ -158,7 +160,7 @@ Choices 13 and 14 came from that review, and the spec now says the same (Decisio
 
 ### Phase 1: The backend
 
-**Status:** Not started
+**Status:** Done (2026-12-15)
 
 **Read first:** spec 2.3, 2.4, 2.5, 2.6, 2.7, 2.9, 2.10, 2.11, 3, 4.1 and 4.3.
 
@@ -168,7 +170,7 @@ Choices 13 and 14 came from that review, and the spec now says the same (Decisio
    - `pyproject.toml`, `.python-version` and `uv.lock`.
    - A root `package.json` with `seed` (`uv run python -m backend.seed`) and with `test` running `test:backend` (`uv run pytest`) for now.
    - `data/` added to `.gitignore`.
-2. **Shared foundations:** `main.py`, `settings.py` and `db.py`.
+2. **Shared foundations:** `main.py`, `settings.py`, `db.py` and `api.py`.
 3. **Tables and rules:** `crm/tables.py`, and `crm/deal_rules.py` with every rule. Every route that changes a deal calls it.
 4. **API:** `crm/organizations.py`, `crm/contacts.py`, `crm/deals.py` (with move and delete-impact) and `crm/activities.py` (with the timelines). Each holds its own routes, request and reply models, and queries. Replies follow spec 4.3, plus these fields:
    - **organizations:** `contact_count`, `open_deal_count` and `open_value_cents`;
@@ -211,6 +213,15 @@ Choices 13 and 14 came from that review, and the spec now says the same (Decisio
 - `npm run seed` fills `data/accountable.db`.
 - `uv run uvicorn backend.main:app --host 127.0.0.1 --port 8000` serves `/api/health`, and `/api/dashboard` shows revenue won in each of the last 12 months.
 - `docs/STATUS.md` says how to install uv and run the seed.
+
+**What building it settled:**
+
+- **A shared `api.py`.** It holds what every area's routes share: the connection per request, the 404 and 422 replies, and the text fields. It joins the shared files at the top of `backend/`.
+- **No `/docs` page.** FastAPI's `/docs` and `/redoc` pages are turned off, because they load their scripts from the internet (RUN-5). The spec records this and `api.py` as Decision 19.
+- **422 replies** keep FastAPI's shape, `{"detail": [{"loc": ["body", "name"], "msg": "Can't be blank"}]}`, for the API's own checks too, such as an unknown `organization_id`.
+- **PATCH bodies** may leave any field out. A required field sent as `null` is refused; an optional one sent as `null` is cleared.
+- **Times** are stored and returned in UTC, such as `2026-12-15T18:40:00Z`. The funnel counts a deal in the month of its local creation date.
+- **The sample data** has the mockup's 46 deals and figures. Two older deals, from before the last 12 months, take the values to $2,000 and $120,000, and give a deal with no organization and one with no main contact. The latest win was yesterday, so on the first day of a month the current month has no win yet.
 
 ### Phase 2: The app shell and the three tables
 
@@ -448,7 +459,7 @@ Most tests use a small dataset made for the test, with today fixed at 2026-12-15
 | B-21 | `crm/test_organizations.py`, `crm/test_contacts.py` | The organization list counts contacts, open deals and open value. A contact's `name` joins the first and last name, or is the first name alone | ORG-2, CON-2 |
 | B-22 | `crm/test_deals.py` | A deal is late when it's open and its close date is before today. It isn't late on its close date, or when Won or Lost. `days_late` counts the days | DEAL-4 |
 | B-23 | `crm/test_contacts.py`, `crm/test_deals.py`, `crm/test_activities.py` | Deleting:<br>• a contact keeps their deals, with no main contact, and deletes their activities;<br>• a deal deletes its activities and stage changes;<br>• an activity deletes only that activity | DEL-3, DEL-4 |
-| B-24 | same files | Each delete-impact reply gives the counts DEL-1's wording needs | DEL-1 |
+| B-24 | `crm/test_organizations.py`, `crm/test_contacts.py`, `crm/test_deals.py` | Each delete-impact reply gives the counts DEL-1's wording needs | DEL-1 |
 | B-25 | `crm/test_activities.py` | A follow-up can be marked done and undone | ACT-3 |
 | B-26 | `crm/test_timelines.py` | A deal's timeline has its activities and stage changes, newest first | ACT-5 |
 | B-27 | `crm/test_timelines.py` | A contact's timeline has their activities and those on the deals they're the main contact for now. Changing a deal's main contact moves those entries | ACT-5 |

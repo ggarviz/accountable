@@ -27,6 +27,7 @@ These are the concerns from the first draft and the other choices settled in the
     - **Section 5:** it describes this look. Mockups 1 to 3 stay in `docs/mockups/` for reference only.
 17. **From the plan review (2026-12-15):** `npm run seed` keeps a copy of the data it replaces (RUN-3), and the labels for how far off a follow-up is start with a capital letter, as in the mockup (DASH-7).
 18. **Code layout (review of the plan, 2026-12-15):** code is grouped by business area, with shared code that knows nothing about the CRM (4.1), so that new areas of the Business OS can be added beside it. The MVP has no database migrations; the first change to a table after real data exists adds one (3).
+19. **From building phase 1 (2026-12-15):** what every area's routes share lives in `backend/api.py`, beside the other shared modules (4.1): a database connection per request, the 404 and 422 replies, and the text fields. FastAPI's `/docs` and `/redoc` pages are turned off, because they load their scripts from the internet (RUN-5).
 
 ## 1. Scope
 
@@ -248,7 +249,7 @@ The backend creates the tables when the database is new. The MVP has no migratio
 package.json        npm scripts and the frontend workspace
 pyproject.toml      Python project, managed by uv (uv.lock beside it)
 scripts/dev.mjs     installs what's missing, starts both servers, opens the browser
-backend/            FastAPI app: main, settings, database and seed, shared by every area
+backend/            FastAPI app: main, settings, database, API helpers and seed, shared by every area
   crm/              the sales CRM: its tables, deal rules, routes, dashboard and sample data
   tests/            pytest tests, mirroring the modules they test
 frontend/src/       React + Vite + TypeScript app
