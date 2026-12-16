@@ -60,14 +60,14 @@ type RowProps = {
 function Row({ entry, title, related, menu, children }: RowProps) {
   return (
     // The line joins the entry's icon to the next one's.
-    <li className="relative flex gap-4 pb-6 before:absolute before:top-11 before:bottom-2 before:left-[17.5px] before:w-px before:bg-divider last:pb-0 last:before:hidden">
+    <li className="relative flex gap-4 pb-6 before:absolute before:top-11 before:bottom-2 before:left-[16.5px] before:w-px before:bg-divider last:pb-0 last:before:hidden">
       <EntryTile entry={entry} />
       <div className="min-w-0 flex-1 pt-2">
         <div className="flex items-baseline justify-between gap-4">
           <p className="min-w-0 wrap-anywhere">
             <span className="font-semibold">{title}</span> {related}
           </p>
-          <time dateTime={entry.at} className="num shrink-0 text-xs text-muted-ink">
+          <time dateTime={entry.at} className="shrink-0 text-[12.5px]/5 text-muted-ink">
             {formatDateTime(entry.at)}
           </time>
         </div>

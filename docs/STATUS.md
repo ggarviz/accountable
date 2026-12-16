@@ -14,10 +14,11 @@
    - Ctrl+C stops it.
    - If port 5173 or 8000 is taken, set `ACCOUNTABLE_WEB_PORT` or `ACCOUNTABLE_API_PORT` to a free one.
 3. **Reset to the sample data:** `npm run seed`. It first copies the database to `data/accountable.backup.db`, replacing any earlier copy, and prints where the copy is.
-4. **Run the tests:** `npm test`. It takes six to nine minutes, and stops at the first suite that fails.
+4. **Run the tests:** `npm test`. It takes about ten minutes. It runs every suite, also after one fails, ends with a table of their exit codes, and fails if any test failed.
    - It runs the backend tests (pytest), the frontend tests (Vitest) and the end-to-end tests (Playwright, in Chrome). Each also runs alone: `npm run test:backend`, `npm run test:frontend` and `npm run test:e2e`.
    - The tests have databases and ports of their own, so they never touch your data and can run while the app is open.
    - On a computer where `npm run dev` has never run, run `npm install` first.
+   - The end-to-end tests need about 1.5 GB of free memory. When the computer runs out, Chrome crashes and tests fail with "Target crashed", "browser has been closed" or `ERR_INSUFFICIENT_RESOURCES`. Close some programs and run them again.
 
 ## Done
 
@@ -83,6 +84,24 @@
 
 **The build is done.** All five phases of `docs/plan.md` are finished.
 
+- **Test, `npm test` (2026-12-16).** `npm test` is in `AGENTS.md`, and runs all three suites even when one fails. A `.only` left in a test now fails its suite. Two things were fixed in the tests, and nothing in the app:
+  - The end-to-end tests' backend ran in the computer's time zone and their browser in Los Angeles's. At some hours, midnight to 5 AM in Argentina, the two were on different days and E-13 failed.
+  - A test may take 60 seconds, not 30, for when the computer is busy.
+
+  New tests cover what had none: the real clock and database path (B-46), the server's error replies (F-22), a delete or a save that fails (F-23, F-15), pages whose data can't be loaded (F-24), website addresses that aren't websites (F-25), a new follow-up showing on the dashboard with no refresh (E-31), and that other computers can't reach the app (E-42).
+
+  `npm test` passes: 142 backend cases, 152 Vitest cases and 77 Playwright tests.
+
+- **Test, the look (2026-12-16).** The running dashboard and pipeline were compared with the chosen mockup in Playwright, at 1440 pixels wide, on the same day and in the same state. What differed was fixed:
+  - **Dashboard:** the date range sits level with the date. The revenue axis ends just above the best month ($120K, not $150K), so the line fills its chart. The charts are as wide as in the mockup, with its dots and tooltips. The overdue pills, links, times and note icon are the mockup's.
+  - **Pipeline:** the column headers have their full size at 1440 pixels, where they had the tighter one for narrow windows. The counts on New and Won have the mockup's darker patch.
+  - **Record pages:** their timelines share the new icons and times.
+
+  These still differ, on purpose: each month's dot is above its bars (5.6), dates are written in full (FMT-1), "Open value" has its number of deals (DASH-4), the stage blocks are exactly as wide as their share (5.4), the count's patch is lighter or darker on Qualified, Proposal and Lost for contrast (A11Y-1), checkboxes have the app's border (5.2), and gaps of 2 pixels follow the spec's 4-pixel grid (5.3). The sample data's funnel, activities and two older closed deals are its own.
+
+  `npm test` passes: 142 backend cases, 160 Vitest cases and 77 Playwright tests. They add F-26, for the revenue axis.
+
 ## Next
 
-- The Test stage, with the checks by hand in section 4 of `docs/plan.md` (H-1 to H-9). Nobody has yet tried the app with a screen reader (H-7), or in Edge (H-6).
+- The rest of the Test stage: the checks by hand in section 4 of `docs/plan.md` (H-1 to H-9). Nobody has yet tried the app with a screen reader (H-7), or in Edge (H-6).
+- No test covers `scripts/dev.mjs` refusing `--fresh` on the real database, because a test that failed would delete it.

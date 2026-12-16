@@ -18,7 +18,7 @@ export function Panel({ title, note, className, children }: Props) {
         <h2 id={id} className="text-base/6 font-semibold">
           {title}
         </h2>
-        {note && <p className="text-[13.5px]/6 text-muted-ink">{note}</p>}
+        {note && <p className="text-sm/6 text-muted-ink">{note}</p>}
       </header>
       {children}
     </section>

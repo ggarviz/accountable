@@ -395,8 +395,8 @@ Start with the keyboard move and its tests (E-26, E-27), before any styling. It'
 - **While a dialog asks,** the card stays where it was dropped and the totals don't change. Cancel says "Move cancelled…" to a screen reader. If the move fails, the dialog stays open and says so.
 - **A failed move** puts back only its own card, so another move made meanwhile isn't lost. Moves are saved one at a time, in the order the cards were dropped, and the deals load again after the last one.
 - **Messages:** a move inside a column shows none, since the stage is the same.
-- **The count and the "+"** in a column's header sit on a lighter or darker patch, depending on the stage. The mockup's patch takes the count below AA on some stages.
-- **In columns under 210 px wide,** the header is a little tighter, so that "Negotiation" fits.
+- **The count and the "+"** in a column's header sit on a lighter or darker patch, depending on the stage. The mockup's patch takes the count below AA on Qualified, Proposal and Lost, so only those three differ from it.
+- **In a window narrower than about 1440 px,** the columns' headers are a little tighter, so that "Negotiation" fits.
 - **Cards slide to make room** in columns of up to 30. In a longer one they move at once, because sliding them all held up the drag.
 - **The file with the board** is `DealBoard.tsx`. Windows doesn't tell `Board.tsx` from `board.ts` in an import.
 
@@ -447,7 +447,7 @@ Start with the keyboard move and its tests (E-26, E-27), before any styling. It'
 - **Custom** opens two of the browser's own month boxes, starting from the months on the screen. A year half typed is ignored. A range that ends before it starts says "The first month can't be after the last.", and the last good range stays.
 - **While another range loads,** the figures on the screen stay, faded.
 - **"None yet"** shows for the average deal won and the best month when no deal was won, and for the win rate when none was closed. When every closed deal was lost, the win rate is 0%. Revenue won is always an amount, $0.00 if need be.
-- **The axes** go up in steps of 1, 2 or 5 (such as $50K), so a short amount is never rounded. In a range longer than a year, the months show their year, and over two years the line has no dots.
+- **The axes** go up in steps of 1, 2 or 5, and the revenue one also in steps of 4 (such as $40K), so a short amount is never rounded. The revenue axis ends at or just above the best month. In a range longer than a year, the months show their year, and over two years the line has no dots.
 - **A stage block** is never narrower than its figures need, so a stage with a small share gets more width than that share. The number of open deals is beside "Open value".
 - **In the funnel,** a stage that no deal reached keeps a thin bar, so it can still be pointed at and focused.
 - **A bar's tooltip stays while the bar has the focus.** Radix closes tooltips when the page scrolls, which reaching a bar with the keyboard can do.
@@ -485,11 +485,13 @@ Nothing that exists today can break: the app is new. The mockups stay as they ar
 
 ### How the tests run
 
-`npm test` runs three suites in order and fails at the first failure:
+`npm test` runs three suites in order, all of them even when one fails. It ends with a table of their exit codes, and fails if any test failed:
 
 1. **pytest:** `npm run test:backend`.
 2. **Vitest:** `npm run test:frontend`.
 3. **Playwright:** `npm run test:e2e`, with servers of its own.
+
+A `.only` left in a Vitest or Playwright test fails its suite, because it would leave the other tests out.
 
 Every end-to-end test also fails on a console error, a page error, or a request that leaves the computer (RUN-5), through `e2e/fixtures.ts`.
 
@@ -544,6 +546,7 @@ Most tests use a small dataset made for the test, with today fixed at 2026-12-15
 | B-43 | `test_seed.py` | The seed command copies the database to its backup file, replacing an earlier copy, then replaces all the data with the sample data. The copy holds the data from before | RUN-3 |
 | B-44 | `crm/test_activities.py` | An activity in a timeline is overdue from the day after its follow-up date, and not once it's done | ACT-4 |
 | B-45 | `crm/test_deal_rules.py` | The reply to creating or editing a deal names a contact who became a customer, and nobody when the contact already was one. Each deal says whether its main contact is a customer | RULE-5, FMT-4 |
+| B-46 | `test_settings.py` | With no settings, today is the computer's local date, now is this moment in UTC, and the database is `data/accountable.db`. With today fixed, now falls on that day | FMT-3, RUN-2 |
 
 ### Frontend unit tests (Vitest, beside the code, time zone America/Los_Angeles)
 
@@ -565,13 +568,18 @@ File names are under `frontend/src/`.
 | F-12 | `components/DataTable.test.tsx` | Search ignores case and covers the text columns. A contact matches on first, last or full name | TBL-1, CON-2 | 2 |
 | F-13 | `components/DataTable.test.tsx` | Clicking a heading sorts the column, and clicking again reverses it, with `aria-sort` set | TBL-2, A11Y-4 | 2 |
 | F-14 | `components/DataTable.test.tsx` | 120 rows show "1–50 of 120", Next shows 51–100, and a new search goes back to page 1. Also the row count, and the empty and no-match texts | TBL-5, TBL-7 | 2 |
-| F-15 | `features/deals/DealForm.test.tsx`, `features/deals/deal.test.ts` | Choosing a stage fills in its probability, which can then be changed. Changing a deal from Won to an open stage sets the close date to today + 30. Errors show under their fields in FMT-5's words | DEAL-6, DEAL-7, FMT-5 | 2 |
+| F-15 | `features/deals/DealForm.test.tsx`, `features/deals/deal.test.ts` | Choosing a stage fills in its probability, which can then be changed. Changing a deal from Won to an open stage sets the close date to today + 30. Errors show under their fields in FMT-5's words. When saving fails, the form stays open with what was typed | DEAL-6, DEAL-7, FMT-5 | 2 |
 | F-16 | `features/dashboard/FunnelRibbon.test.tsx` | Given two different sets of funnel figures, the drawing follows each: bar heights follow value, the bands show the share, and the labels show stage, value and count. The hidden table lists the figures. Deals worth nothing, or no deals at all, don't break it | DASH-6, A11Y-5 | 5 |
 | F-17 | `features/dashboard/RevenuePanel.test.tsx` | A win rate of 18 out of 26 shows 69%. A range with no wins shows "None yet", and one with only losses a win rate of 0% | DASH-3 | 5 |
 | F-18 | `features/contacts/ContactForm.test.tsx` | An email that doesn't look like one shows "Enter an email address like name@example.com." under the field. An empty email is accepted, and Phone takes any text | CON-5, FMT-5 | 2 |
 | F-19 | `features/deals/deal.test.ts` | Deals on another record's page list the open ones first, by close date, then the latest closed. The messages after a move and after saving the form name a new customer. The dialog before a move to Won names the main contact only when the win makes them a customer. Only a move that closes or reopens a deal asks first | ORG-3, CON-4, DEAL-7, DEAL-8, FMT-4 | 3, 4 |
 | F-20 | `features/activities/ActivityForm.test.tsx` | Logging an activity:<br>• it starts as a note, now, and an untouched time is left to the server;<br>• a time given is saved in UTC;<br>• errors show under their fields.<br>Editing one saves only what changed, and taking away the follow-up date takes away Done | ACT-1, ACT-2, FMT-3, FMT-5 | 3 |
 | F-21 | `features/pipeline/keyboard.test.ts` | Where each arrow key takes a card: one place up or down, or the next column at the same place, or last in a shorter one. It never skips an empty column, and stops at the ends | PIPE-6 | 4 |
+| F-22 | `lib/api.test.ts` | A 502, which is what Vite answers when the backend is down, and no answer at all both mean the server can't be reached, until it answers again. A 422 names each field refused. Any other error fails, with the server still reachable | Spec 4.3, 4.4 | Test |
+| F-23 | `components/DeleteDialog.test.tsx` | A delete can't be confirmed when its effect on the linked records couldn't be loaded. When the delete fails, the dialog stays open, says so and can try again | DEL-1 | Test |
+| F-24 | `App.test.tsx` | Every page says so when its data can't be loaded, and so does a timeline on a page that could | Spec 4.4 | Test |
+| F-25 | `features/organizations/Website.test.tsx` | A website is a link that opens in a new tab. An address that isn't a website, such as one that runs a script, is only text | ORG-4 | Test |
+| F-26 | `features/dashboard/axes.test.ts` | The amounts beside the revenue line: round steps that end at or just above the best month, from nothing won to millions, with no two labels the same | DASH-5 | Test |
 
 ### End-to-end tests (Playwright, installed Chrome, `e2e/`)
 
@@ -607,7 +615,7 @@ File names are under `frontend/src/`.
 | E-28 | `dashboard.spec.ts` | The dashboard opens on Last 12 months. Both charts' tables have 12 months, and the figures show | DASH-2, DASH-3, DASH-5, A11Y-5 | 6 | 5 |
 | E-29 | `dashboard.spec.ts` | A deal created in the test and won on the pipeline raises revenue won and deals won by that deal, and the funnel's New and Won counts by one, with no refresh | DASH-3, DASH-6, DASH-9, RULE-7 | 6 | 5 |
 | E-30 | `dashboard.spec.ts` | Choosing Last year, then a custom range, changes the results and the funnel, and keeps the range in the address. Today's figures stay the same. A range that ends before it starts is refused | DASH-2, DASH-6 | 6 | 5 |
-| E-31 | `dashboard.spec.ts` | A follow-up due in 3 days shows "In 3 days", after the overdue ones. Ticking Done removes it and moves the focus to the next one. If it can't be saved, it comes back | ACT-3, DASH-7, DASH-9, A11Y-2 | 5, 6 | 5 |
+| E-31 | `dashboard.spec.ts` | A follow-up due in 3 days shows "In 3 days", after the overdue ones. Ticking Done removes it and moves the focus to the next one. If it can't be saved, it comes back. One logged on a contact's page shows on the dashboard with no refresh | ACT-3, DASH-7, DASH-9, A11Y-2 | 5, 6 | 5 |
 | E-32 | `dashboard.spec.ts` | The stage blocks match the board's open column headers. Recent activity shows the latest stage change first | DASH-4, DASH-8 | 6 | 5 |
 | E-33 | `dashboard.spec.ts` | The keyboard reaches the chart points and funnel bars, and shows their tooltips, also when getting there scrolls the page | A11Y-2, A11Y-5 | 8 | 5 |
 | E-34 | `accessibility.spec.ts` | axe finds no WCAG AA problems, contrast included. Each phase adds the pages it builds:<br>• phase 2: the three tables, a late deal's row under the pointer, an open form with errors and an open delete dialog;<br>• phase 3: the three record pages, a missing record, and a late deal with an overdue follow-up, at every stage, with its menu and dialog open;<br>• phase 4: the pipeline, at rest and while a card moves with the keyboard and the pointer;<br>• phase 5: the dashboard, on a custom range with its message and tooltips, and with nothing in it | A11Y-1, A11Y-4 | 7, 8 | 2, 3, 4, 5 |
@@ -618,6 +626,7 @@ File names are under `frontend/src/`.
 | E-39 | `pipeline.spec.ts` | The board has six columns in this order: New, Qualified, Proposal, Negotiation, Won and Lost. Each column has as many cards as the deals table counts at that stage, so every deal is on the board | PIPE-1 | 4 | 4 |
 | E-40 | `organizations.spec.ts` | The Industry field suggests the industries already in use. A website typed as `brightline.example` is saved as `https://brightline.example`, and its link opens in a new tab | ORG-1, ORG-4 | 2 | 2 |
 | E-41 | `deals.spec.ts` | A year of more than four digits can't be typed in a date box, which would crash the page | DEAL-1, FMT-1 | 2 | 3 |
+| E-42 | `start.spec.ts` | Both servers answer on this computer, and neither answers on its network addresses | RUN-6 | 1 | Test |
 
 The guard in `fixtures.ts` checks two things in every test: no request leaves the computer (RUN-5), and the console has no errors (criterion 9).
 
@@ -641,12 +650,12 @@ The success criteria ask for things no test can show. These are done by a person
 
 | Criterion in `docs/intent.md` | Tests | Checks by hand |
 |---|---|---|
-| 1. One command, dashboard, sample data | E-1, E-2, E-3, B-39, B-42 | H-1, H-2, H-4 |
-| 2. Add, find, sort, edit, delete; kept; reset | E-4, E-5, E-6, E-9, E-10, E-12, E-38, E-40, E-41, B-3, B-18 to B-24, B-43, F-7, F-12 to F-14, F-18 | H-3 |
+| 1. One command, dashboard, sample data | E-1, E-2, E-3, E-42, B-39, B-42, B-46, F-22, F-24 | H-1, H-2, H-4 |
+| 2. Add, find, sort, edit, delete; kept; reset | E-4, E-5, E-6, E-9, E-10, E-12, E-38, E-40, E-41, B-3, B-18 to B-24, B-43, F-7, F-12 to F-14, F-18, F-23, F-25 | H-3 |
 | 3. Filters and linked records | E-6, E-8, E-11, F-19 | |
 | 4. Pipeline moves, rules, totals, late deals | E-7, E-16, E-18 to E-27, E-39, B-4 to B-17, B-45, F-9 to F-11, F-19, F-21 | |
 | 5. Activities, follow-ups, timelines | E-13 to E-17, E-31, B-25 to B-29, B-36, B-44, F-20 | |
-| 6. Dashboard figures and date range | E-28 to E-33, B-30 to B-38, F-8, F-16, F-17 | |
+| 6. Dashboard figures and date range | E-28 to E-33, B-30 to B-38, F-8, F-16, F-17, F-26 | |
 | 7. Sharp, on brand, stunning dashboard | E-34 | H-5 |
 | 8. AA contrast, keyboard, Chrome and Edge | E-26, E-27, E-33 to E-37, F-6, F-21 | H-6, H-7 |
 | 9. Used end to end, no console errors | Every E test, through the console guard | H-9 |
@@ -662,17 +671,17 @@ Every requirement ID in `docs/spec.md`, the phases that build it and the tests t
 Every phase runs a test of each requirement it builds, apart from these exceptions:
 
 - RUN-1, RUN-5 and RUN-7, proved as above;
-- RUN-6, which only a check by hand can show;
+- RUN-6, which phase 2 left to a check by hand, and E-42 tests since the Test stage;
 - FMT-4's wording rule, which is read by eye.
 
 | Spec ID | Built in phase | Unit tests | End-to-end tests | Checks by hand |
 |---|---|---|---|---|
 | RUN-1 | 2 | — | Every E test, which starts the app through `dev.mjs` | H-1, H-2 |
-| RUN-2 | 1 | B-42 | E-1 | — |
+| RUN-2 | 1 | B-42, B-46 | E-1 | — |
 | RUN-3 | 1 | B-43 | E-38 | H-3 |
 | RUN-4 | 1 | B-3 | E-5, E-21 | H-3 |
 | RUN-5 | 2 | — | Every E test, through the request guard | H-4 |
-| RUN-6 | 2 | — | — | H-8 |
+| RUN-6 | 2 | — | E-42 | H-8 |
 | RUN-7 | 1, 2 | — | `npm test` runs every suite | — |
 | TBL-1 | 2 | F-12 | E-4 | — |
 | TBL-2 | 2 | F-13 | E-4, E-6 | — |
@@ -681,7 +690,7 @@ Every phase runs a test of each requirement it builds, apart from these exceptio
 | TBL-5 | 2 | F-14 | — | — |
 | TBL-6 | 2 | — | E-5 | — |
 | TBL-7 | 2 | F-14 | E-10 | — |
-| DEL-1 | 1, 2, 3 | B-24, F-7 | E-4, E-9, E-15, E-35 | — |
+| DEL-1 | 1, 2, 3 | B-24, F-7, F-23 | E-4, E-9, E-15, E-35 | — |
 | DEL-2 | 1, 2 | B-1 | E-4 | — |
 | DEL-3 | 1, 2 | B-23 | E-6 | — |
 | DEL-4 | 1, 2 | B-23 | E-9 | — |
@@ -689,7 +698,7 @@ Every phase runs a test of each requirement it builds, apart from these exceptio
 | ORG-1 | 1, 2 | B-19 | E-4, E-40 | — |
 | ORG-2 | 1, 2 | B-21 | E-4 | — |
 | ORG-3 | 3 | F-19 | E-11 | — |
-| ORG-4 | 1, 2 | B-20 | E-40 | — |
+| ORG-4 | 1, 2 | B-20, F-25 | E-40 | — |
 | CON-1 | 1, 2 | B-19 | E-6 | — |
 | CON-2 | 1, 2 | B-21, F-5, F-12 | E-6 | — |
 | CON-3 | 2 | — | E-6 | — |
@@ -727,7 +736,7 @@ Every phase runs a test of each requirement it builds, apart from these exceptio
 | DASH-2 | 1, 5 | B-30, B-38, F-8 | E-28, E-30 | — |
 | DASH-3 | 1, 5 | B-31, B-32, F-17 | E-28, E-29 | — |
 | DASH-4 | 1, 5 | B-34 | E-32 | — |
-| DASH-5 | 1, 5 | B-33 | E-28 | — |
+| DASH-5 | 1, 5 | B-33, F-26 | E-28 | — |
 | DASH-6 | 1, 5 | B-35, F-16 | E-29, E-30 | — |
 | DASH-7 | 1, 5 | B-36, F-3 | E-31 | — |
 | DASH-8 | 1, 5 | B-37 | E-32 | — |
@@ -738,7 +747,7 @@ Every phase runs a test of each requirement it builds, apart from these exceptio
 | SAMPLE-4 | 1 | B-41 | — | — |
 | FMT-1 | 2, 3, 5 | F-2, F-3, F-8 | E-41 | — |
 | FMT-2 | 2, 5 | F-1 | — | — |
-| FMT-3 | 2, 3 | F-2, F-20 | — | — |
+| FMT-3 | 2, 3 | B-46, F-2, F-20 | — | — |
 | FMT-4 | 2, 3, 4 | B-45, F-19 | E-9, E-12, E-16, E-25, for particular messages | H-9, for the wording rule |
 | FMT-5 | 2, 3 | F-4, F-15, F-18, F-20 | — | — |
 | A11Y-1 | 2, 3, 4, 5 | F-6 | E-34 | — |

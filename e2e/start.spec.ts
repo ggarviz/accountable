@@ -1,3 +1,6 @@
+import { connect } from 'node:net'
+import { networkInterfaces } from 'node:os'
+
 import { cardOf, expect, rowNames, test } from './fixtures'
 
 test('E-1: the app opens on the dashboard, and every section shows sample data', async ({ page }) => {
@@ -65,4 +68,33 @@ test("E-3: a banner says when the server can't be reached, and goes once it can"
   await page.unroute('**/api/**')
   await expect(banner).toBeHidden()
   expect(await rowNames(page)).toContain('Website redesign')
+})
+
+test("E-42: other computers on the network can't reach the app", async () => {
+  const answers = (host: string, port: number) =>
+    new Promise<boolean>((resolve) => {
+      const socket = connect({ host, port, timeout: 1000 })
+      const finish = (answered: boolean) => {
+        socket.destroy()
+        resolve(answered)
+      }
+      socket.once('connect', () => finish(true))
+      socket.once('timeout', () => finish(false))
+      socket.once('error', () => finish(false))
+    })
+  // This computer's addresses on its networks, which is how another computer would reach it.
+  const addresses = Object.values(networkInterfaces())
+    .flatMap((addresses) => addresses ?? [])
+    .filter(({ internal, family }) => !internal && family === 'IPv4')
+    .map(({ address }) => address)
+
+  for (const [server, port] of [
+    ['frontend', 5174],
+    ['backend', 8001],
+  ] as const) {
+    expect(await answers('127.0.0.1', port), `the ${server} on this computer`).toBe(true)
+    for (const address of addresses) {
+      expect(await answers(address, port), `the ${server} at ${address}`).toBe(false)
+    }
+  }
 })

@@ -175,6 +175,30 @@ test('E-31: a follow-up shows how far off it is, and goes when it is done', asyn
   await expect(timeline(page).filter({ hasText: late }).getByRole('checkbox')).toBeChecked()
 })
 
+test('E-31: a follow-up logged on a record shows on the dashboard, with no refresh', async ({ page, api }) => {
+  const contact = await api.contact()
+  const description = unique('Send the brochure')
+  const row = page.getByRole('region', { name: 'Follow-ups' }).getByRole('listitem').filter({ hasText: description })
+  await openDashboard(page)
+  await expect(row).toHaveCount(0)
+
+  // Through the app's own links, so the page never loads again.
+  const sections = page.getByRole('navigation', { name: 'Sections' })
+  await sections.getByRole('link', { name: 'Contacts' }).click()
+  await page.getByRole('searchbox').fill(contact.name)
+  await page.getByRole('link', { name: contact.name }).click()
+  await page.getByLabel('Description').fill(description)
+  await page.getByLabel('Follow-up date').fill('2026-12-16')
+  await page.getByRole('button', { name: 'Log activity' }).click()
+  await expect(page.getByText('Activity logged.')).toBeVisible()
+
+  await sections.getByRole('link', { name: 'Dashboard' }).click()
+  await expect(row).toContainText('In 1 day')
+  await expect(page.getByRole('region', { name: 'Recent activity' }).getByRole('listitem').first()).toContainText(
+    contact.name,
+  )
+})
+
 test("E-32: the stage blocks match the board, and a stage change shows first in recent activity", async ({
   page,
   api,

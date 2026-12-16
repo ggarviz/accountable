@@ -12,7 +12,7 @@ test('E-38: npm run seed brings back the sample data', async ({ page, api }) => 
 
   const said = execSync('npm run seed', {
     encoding: 'utf-8',
-    env: { ...process.env, ACCOUNTABLE_DB: 'data/e2e.db', ACCOUNTABLE_TODAY: '2026-12-15' },
+    env: { ...process.env, ACCOUNTABLE_DB: 'data/e2e.db', ACCOUNTABLE_TODAY: '2026-12-15', TZ: 'PST8PDT' },
   })
   expect(said).toContain('e2e.backup.db')
 

@@ -63,7 +63,7 @@ export function DashboardPage() {
 function LoadingDashboard() {
   return (
     <div role="status" aria-label="Loading" className="space-y-5">
-      <Skeleton className="h-[498px] rounded-[24px] bg-ink/15" />
+      <Skeleton className="h-[488px] rounded-[24px] bg-ink/15" />
       <Skeleton className="h-[244px] rounded-panel bg-panel" />
       <Skeleton className="h-[420px] rounded-panel bg-panel" />
       <div className="grid grid-cols-12 gap-5">

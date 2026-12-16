@@ -1,4 +1,4 @@
-import { MailIcon, PhoneIcon, StickyNoteIcon, type LucideIcon } from 'lucide-react'
+import { FileTextIcon, MailIcon, PhoneIcon, type LucideIcon } from 'lucide-react'
 
 import type { Stage } from '@/features/deals/deal'
 
@@ -7,7 +7,7 @@ export type ActivityType = 'note' | 'call' | 'email'
 type TypeInfo = { id: ActivityType; label: string; icon: LucideIcon; /** Its icon tile's colors (5.5). */ tile: string }
 
 export const ACTIVITY_TYPES: TypeInfo[] = [
-  { id: 'note', label: 'Note', icon: StickyNoteIcon, tile: 'bg-coral-tint text-coral-ink' },
+  { id: 'note', label: 'Note', icon: FileTextIcon, tile: 'bg-coral-tint text-coral-ink' },
   { id: 'call', label: 'Call', icon: PhoneIcon, tile: 'bg-cerulean-tint text-cerulean-ink' },
   { id: 'email', label: 'Email', icon: MailIcon, tile: 'bg-marigold-tint text-marigold-ink' },
 ]

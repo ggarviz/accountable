@@ -14,7 +14,7 @@ const TALLEST = HEIGHT - 8
 /** So that a stage with no value still has a bar to point at. */
 const SHORTEST = 6
 /** A bar's share of its stage's width. */
-const BAR = 0.3
+const BAR = 0.29
 
 /**
  * The deals created in the range, as a ribbon from New to Won (DASH-6, 5.6). Each bar is as tall as the

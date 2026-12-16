@@ -43,7 +43,7 @@ export function PipelineToday({ open }: { open: OpenPipeline }) {
 function Figure({ label, value }: { label: string; value: number }) {
   return (
     <div>
-      <dt className="text-[13px] text-muted-ink">{label}</dt>
+      <dt className="text-[13px]/5 text-muted-ink">{label}</dt>
       <dd className="num mt-0.5 text-[22px]/8 font-medium tracking-[-0.02em] wrap-anywhere xl:text-[26px]">
         {formatMoney(value)}
       </dd>
@@ -67,9 +67,9 @@ function StageBlock({ stage, count, value_cents, expected_cents, share_percent }
       style={{ backgroundColor: fill, color: onFill }}
     >
       <div className="flex items-start justify-between gap-2">
-        <h3 className="text-[15px]/6 font-semibold">{label}</h3>
+        <h3 className="text-[15px]/5 font-semibold">{label}</h3>
         {count > 0 && (
-          <span className={cn('num mt-0.5 rounded-full px-2 text-xs/5 font-medium', inset)}>
+          <span className={cn('num rounded-full px-2 text-xs/[18px] font-medium', inset)}>
             {formatNumber(count)}
             <span className="sr-only">{count === 1 ? ' deal' : ' deals'}</span>
           </span>

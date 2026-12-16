@@ -28,7 +28,7 @@ export function WinRateBar({ deals_won, deals_lost, win_rate_percent }: Results)
           <li key={label} className="flex items-center gap-[7px]">
             <Key color={color} />
             <span>
-              <span className="num font-medium text-white">{formatNumber(count)}</span> {label}
+              <span className="num mr-1 font-medium text-white">{formatNumber(count)}</span> {label}
             </span>
           </li>
         ))}

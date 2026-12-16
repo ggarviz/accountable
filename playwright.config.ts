@@ -17,6 +17,8 @@ export default defineConfig({
   // One at a time: the tests share one database.
   workers: 1,
   fullyParallel: false,
+  // A busy computer can take three times as long over a test, and the longest take 20 seconds.
+  timeout: 60_000,
   forbidOnly: !!process.env.CI,
   reporter: [['list']],
   use: {
@@ -36,6 +38,9 @@ export default defineConfig({
     env: {
       ACCOUNTABLE_DB: 'data/e2e.db',
       ACCOUNTABLE_TODAY: '2026-12-15',
+      // The browser's time zone, above, or "now" is another day for the backend than for the browser
+      // at some hours. Written this way because Python on Windows can't read America/Los_Angeles.
+      TZ: 'PST8PDT',
       ACCOUNTABLE_WEB_PORT: WEB_PORT,
       ACCOUNTABLE_API_PORT: API_PORT,
     },

@@ -21,10 +21,10 @@ export function ColumnHeader({ stage, totals, openValue, onAdd }: Props) {
 
   return (
     // A little tighter in the narrowest columns, so "Negotiation" still fits.
-    <header className="shrink-0 rounded-[13px] px-3.5 py-3 @max-[210px]:px-3" style={{ backgroundColor: fill, color: onFill }}>
-      <div className="flex items-center gap-2 @max-[210px]:gap-[5px]">
-        <h2 className="truncate text-[17px]/[22px] font-bold tracking-[-0.01em] @max-[210px]:text-[15px]">{label}</h2>
-        <span className={cn('num rounded-full px-2 text-xs/5 font-semibold @max-[210px]:px-1.5', inset)}>
+    <header className="shrink-0 rounded-[13px] px-3.5 pt-[13px] pb-3 @max-[203px]:px-3" style={{ backgroundColor: fill, color: onFill }}>
+      <div className="flex items-center gap-2 @max-[203px]:gap-[5px]">
+        <h2 className="truncate text-[17px]/[22px] font-bold tracking-[-0.01em] @max-[203px]:text-[15px]">{label}</h2>
+        <span className={cn('num rounded-full px-2 text-xs/5 font-semibold @max-[203px]:px-1.5', inset)}>
           {formatNumber(totals.count)}
           <span className="sr-only">{totals.count === 1 ? ' deal' : ' deals'}</span>
         </span>
@@ -45,11 +45,11 @@ export function ColumnHeader({ stage, totals, openValue, onAdd }: Props) {
           <TooltipContent>Add deal</TooltipContent>
         </Tooltip>
       </div>
-      <p className="num mt-2.5 text-xl/[26px] font-medium tracking-[-0.02em] wrap-anywhere @max-[210px]:text-lg/[26px]">{formatMoney(totals.value)}</p>
+      <p className="num mt-2.5 text-xl/[26px] font-medium tracking-[-0.02em] wrap-anywhere @max-[203px]:text-lg/[26px]">{formatMoney(totals.value)}</p>
       <p className="mt-px text-[12.5px]/5">
         Expected <span className="num text-xs">{formatMoney(totals.expected)}</span>
       </p>
-      <div className="mt-2 flex h-5 items-center gap-2.5 text-xs whitespace-nowrap">
+      <div className="mt-2.5 flex h-5 items-center gap-2.5 text-xs whitespace-nowrap">
         {open ? `${formatPercent(share)} of open value` : `Closed and ${stage}`}
         {open && (
           <span aria-hidden className="relative h-1 flex-1 overflow-hidden rounded-full">

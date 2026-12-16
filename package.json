@@ -10,10 +10,10 @@
   "scripts": {
     "dev": "node scripts/dev.mjs",
     "seed": "uv run python -m backend.seed",
-    "test": "npm run test:backend && npm run test:frontend && npm run test:e2e",
+    "test": "concurrently --max-processes 1 --prefix none --timings npm:test:backend npm:test:frontend npm:test:e2e",
     "test:backend": "uv run pytest",
     "test:frontend": "npm run test --workspace frontend",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test --forbid-only"
   },
   "engines": {
     "node": ">=24"

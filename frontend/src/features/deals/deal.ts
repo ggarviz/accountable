@@ -27,11 +27,11 @@ const WHITE = '#FFFFFF'
 
 /** The stages in order, with their colors (Decision 3). */
 export const STAGES: StageInfo[] = [
-  { id: 'new', label: 'New', open: true, probability: 10, color: '#9FD2E3', tint: '#E5F2F7', fill: '#9FD2E3', onFill: MIDNIGHT, inset: 'bg-white/35' },
+  { id: 'new', label: 'New', open: true, probability: 10, color: '#9FD2E3', tint: '#E5F2F7', fill: '#9FD2E3', onFill: MIDNIGHT, inset: 'bg-ink/12' },
   { id: 'qualified', label: 'Qualified', open: true, probability: 25, color: '#4FA9C8', tint: '#E5F2F7', fill: '#4FA9C8', onFill: MIDNIGHT, inset: 'bg-white/35' },
   { id: 'proposal', label: 'Proposal', open: true, probability: 50, color: '#127FA5', tint: '#E5F2F7', fill: '#127FA5', onFill: WHITE, inset: 'bg-ink/25' },
   { id: 'negotiation', label: 'Negotiation', open: true, probability: 75, color: '#0A4D66', tint: '#E5F2F7', fill: '#0A4D66', onFill: WHITE, inset: 'bg-white/20' },
-  { id: 'won', label: 'Won', open: false, probability: 100, color: '#06D6A0', tint: '#E6FBF5', fill: '#06D6A0', onFill: MIDNIGHT, inset: 'bg-white/35' },
+  { id: 'won', label: 'Won', open: false, probability: 100, color: '#06D6A0', tint: '#E6FBF5', fill: '#06D6A0', onFill: MIDNIGHT, inset: 'bg-ink/12' },
   // Raspberry is too light behind white text, so the solid block uses its ink.
   { id: 'lost', label: 'Lost', open: false, probability: 0, color: '#EF476F', tint: '#FDE9EE', fill: '#D91342', onFill: WHITE, inset: 'bg-ink/25' },
 ]

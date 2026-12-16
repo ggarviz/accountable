@@ -40,14 +40,16 @@ export function WonLostChart({ months }: { months: Month[] }) {
           ))}
         </ul>
       </header>
-      <ResponsiveContainer width="100%" height={134} className={chartClass}>
+      <ResponsiveContainer width="100%" height={132} className={chartClass}>
         <BarChart data={months} margin={MARGIN} barGap={2} aria-label="Deals won and lost by month">
           <CartesianGrid {...GRID} />
           <XAxis {...MONTH_AXIS} tick={TICK} tickFormatter={monthTick(months)} tickMargin={6} minTickGap={12} />
-          <YAxis {...VALUE_AXIS} tick={NUMBER_TICK} allowDecimals={false} tickCount={3} />
+          <YAxis {...VALUE_AXIS} tick={NUMBER_TICK} allowDecimals={false} niceTicks="snap125" tickCount={3} />
           <Tooltip
             isAnimationActive={false}
-            cursor={{ fill: CURSOR, fillOpacity: 0.08 }}
+            // Clear of the month's own bars.
+            offset={20}
+            cursor={{ fill: CURSOR, fillOpacity: 0.08, stroke: 'none' }}
             content={({ active, payload }) => active && payload?.[0] && <Tip {...(payload[0].payload as Month)} />}
           />
           {SERIES.map(({ key, color }) => (

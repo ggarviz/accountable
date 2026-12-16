@@ -2,7 +2,7 @@ import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YA
 
 import { stageInfo } from '@/features/deals/deal'
 import { formatLongMonth, formatMoney, formatMonth, formatNumber, formatShortMoney } from '@/lib/format'
-import { animation, chartClass, CURSOR, GRID, MARGIN, MONTH_AXIS, NUMBER_TICK, VALUE_AXIS } from './axes'
+import { animation, chartClass, CURSOR, GRID, MARGIN, moneyTicks, MONTH_AXIS, NUMBER_TICK, VALUE_AXIS } from './axes'
 import { ChartTable } from './ChartTable'
 import { ChartTip, tipClass } from './ChartTip'
 import type { Month } from './queries'
@@ -13,26 +13,28 @@ const MIDNIGHT = 'var(--color-ink)'
 /** Revenue won by month, as a line (DASH-5). The chart under it has the months' names. */
 export function RevenueChart({ months }: { months: Month[] }) {
   // On a long range the dots would run into one another.
-  const dot = months.length <= 24 && { r: 5, fill: SEA, stroke: MIDNIGHT, strokeWidth: 2, fillOpacity: 1 }
+  const dot = months.length <= 24 && { r: 4, fill: SEA, stroke: MIDNIGHT, strokeWidth: 2, fillOpacity: 1 }
+  const ticks = moneyTicks(Math.max(...months.map(({ revenue_won_cents }) => revenue_won_cents)))
   return (
     <section aria-labelledby="revenue-chart" className="relative">
       <h3 id="revenue-chart" className="text-sm/5 font-semibold">
         Revenue won by month
       </h3>
-      <ResponsiveContainer width="100%" height={248} className={chartClass}>
-        <AreaChart data={months} margin={{ ...MARGIN, bottom: 8 }} aria-label="Revenue won by month">
+      <ResponsiveContainer width="100%" height={244} className={chartClass}>
+        <AreaChart data={months} margin={{ ...MARGIN, top: 12, bottom: 8 }} aria-label="Revenue won by month">
           <CartesianGrid {...GRID} />
           <XAxis {...MONTH_AXIS} hide />
           <YAxis
             {...VALUE_AXIS}
             tick={NUMBER_TICK}
             tickFormatter={formatShortMoney}
-            tickCount={4}
-            // With nothing won, it still needs a scale.
-            domain={[0, months.some(({ revenue_won_cents }) => revenue_won_cents > 0) ? 'auto' : 100_00]}
+            ticks={ticks}
+            domain={[0, ticks[ticks.length - 1]]}
           />
           <Tooltip
             isAnimationActive={false}
+            // At the top, beside the month: lower down it would cover the line.
+            position={{ y: 0 }}
             cursor={{ stroke: CURSOR, strokeDasharray: '3 3' }}
             content={({ active, payload }) => active && payload?.[0] && <Tip {...(payload[0].payload as Month)} />}
           />
@@ -43,7 +45,7 @@ export function RevenueChart({ months }: { months: Month[] }) {
             fill={SEA}
             fillOpacity={0.16}
             dot={dot}
-            activeDot={{ r: 7, fill: SEA, stroke: MIDNIGHT, strokeWidth: 2 }}
+            activeDot={{ r: 6, fill: SEA, stroke: MIDNIGHT, strokeWidth: 2 }}
             {...animation()}
           />
         </AreaChart>

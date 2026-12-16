@@ -8,7 +8,7 @@ export function EntryTile({ entry }: { entry: Entry }) {
   const { icon: Icon, tile } =
     entry.kind === 'activity' ? activityType(entry.type) : { icon: ArrowRightIcon, tile: 'bg-ink text-sea' }
   return (
-    <span aria-hidden className={cn('grid size-9 shrink-0 place-items-center rounded-control', tile)}>
+    <span aria-hidden className={cn('grid size-[34px] shrink-0 place-items-center rounded-[11px]', tile)}>
       <Icon className="size-4" />
     </span>
   )

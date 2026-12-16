@@ -62,7 +62,7 @@ export function FollowUps({ followUps }: { followUps: FollowUp[] }) {
                     {formatNumber(rows.length)}
                   </span>
                 </h3>
-                <ul aria-label={title} className="-mx-1 space-y-1">
+                <ul aria-label={title} className="space-y-1">
                   {rows.map((followUp) => (
                     <Row key={followUp.activity_id} followUp={followUp} onTick={tick} onFailed={untick} />
                   ))}
@@ -93,14 +93,14 @@ function Row({ followUp: { activity_id, description, follow_up_date, days, relat
 
   return (
     <li className="flex items-center gap-3 rounded-card px-1 py-1.5 transition-colors hover:bg-page">
-      <Checkbox aria-label={`Done: ${description}`} checked={false} onCheckedChange={markDone} />
+      <Checkbox className="mr-0.5" aria-label={`Done: ${description}`} checked={false} onCheckedChange={markDone} />
       <DateChip date={follow_up_date} days={days} />
       <div className="min-w-0 flex-1">
         <p className="line-clamp-2 font-medium wrap-anywhere">{description}</p>
-        <RecordLink {...related} className="text-[12.5px]" />
+        <RecordLink {...related} className="text-[12.5px]/5 font-normal" />
       </div>
       {days < 0 ? (
-        <AlertPill>{formatDaysAway(days)}</AlertPill>
+        <AlertPill className="px-2 text-[11.5px]/[22px]">{formatDaysAway(days)}</AlertPill>
       ) : (
         <span className="text-[12.5px] whitespace-nowrap text-muted-ink">{formatDaysAway(days)}</span>
       )}

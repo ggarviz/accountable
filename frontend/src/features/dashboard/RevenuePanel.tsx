@@ -17,15 +17,15 @@ export function RevenuePanel({ range, results, months }: Pick<Dashboard, 'range'
       className="grid grid-cols-[300px_1fr] gap-8 rounded-hero bg-ink px-[34px] pt-8 pb-6 text-white xl:grid-cols-[360px_1fr] xl:gap-11"
     >
       <div className="@container flex flex-col">
-        <h2 className="text-[15px]/6 font-medium text-mist">Revenue won</h2>
+        <h2 className="text-[15px]/5 font-medium text-mist">Revenue won</h2>
         {/* 54 px, or as large as fits: a character of this font is 0.57 of its size wide. */}
         <p
-          className="num mt-2 leading-[62px] font-medium tracking-[-0.03em]"
+          className="num mt-2.5 leading-[62px] font-medium tracking-[-0.03em]"
           style={{ fontSize: `min(54px, ${100 / (revenue.length * 0.57)}cqw)` }}
         >
           {revenue}
         </p>
-        <p className="mt-1 mb-7 font-serif text-[21px]/7 text-mist italic">{describeRange(range)}</p>
+        <p className="mt-1 mb-7.5 font-serif text-[21px]/7 text-mist italic">{describeRange(range)}</p>
         <WinRateBar {...results} />
         <dl className="mt-auto grid grid-cols-2 gap-4 pt-6">
           <Tile label="Average deal won">{average_won_cents !== null && formatMoney(average_won_cents)}</Tile>
@@ -34,7 +34,7 @@ export function RevenuePanel({ range, results, months }: Pick<Dashboard, 'range'
           </Tile>
         </dl>
       </div>
-      <div className="min-w-0 space-y-2">
+      <div className="min-w-0 space-y-1">
         <RevenueChart months={months} />
         <WonLostChart months={months} />
       </div>
@@ -48,9 +48,9 @@ function Tile({ label, note, children }: { label: string; note?: string | null; 
     <div className="rounded-[14px] bg-mist/8 px-4 py-3.5">
       <dt className="text-[12.5px]/5 text-mist">{label}</dt>
       {children ? (
-        <dd className="num mt-1 text-[15px]/6 font-medium wrap-anywhere xl:text-lg/6">{children}</dd>
+        <dd className="num mt-1.5 text-[15px]/6 font-medium wrap-anywhere xl:text-lg/6">{children}</dd>
       ) : (
-        <dd className="mt-1 text-base/6">None yet</dd>
+        <dd className="mt-1.5 text-base/6">None yet</dd>
       )}
       {note && <dd className="num mt-0.5 text-[12.5px]/5 text-mist wrap-anywhere">{note}</dd>}
     </div>

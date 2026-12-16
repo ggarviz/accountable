@@ -133,3 +133,19 @@ it('shows each problem under its field', async () => {
   expect(closeDate()).toHaveAccessibleDescription('Enter a close date.')
   expect(saved).toEqual([])
 })
+
+it("stays open with what was typed when it can't be saved", async () => {
+  const onClose = vi.fn()
+  fakeServer({ 'POST /deals': { status: 500, body: {} } })
+  renderInApp(<DealForm open onClose={onClose} />)
+  const user = userEvent.setup()
+  await user.type(screen.getByLabelText('Name'), 'Website redesign')
+  await user.type(screen.getByLabelText('Value'), '1,234.56')
+  await user.click(screen.getByRole('button', { name: 'Save' }))
+
+  expect(await screen.findByText("Couldn't save. Try again.")).toBeVisible()
+  expect(onClose).not.toHaveBeenCalled()
+  expect(screen.getByLabelText('Name')).toHaveValue('Website redesign')
+  expect(screen.getByLabelText('Value')).toHaveValue('1,234.56')
+  expect(screen.getByRole('button', { name: 'Save' })).toBeEnabled()
+})

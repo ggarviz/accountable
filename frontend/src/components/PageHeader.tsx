@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { cn } from 'cn'
 
 import { usePageTitle } from '@/lib/usePageTitle'
 
@@ -16,7 +17,7 @@ export function PageHeader({ title, badge, subtitle, actions }: Props) {
   usePageTitle(title)
 
   return (
-    <header className="mb-5 flex min-h-10 items-center justify-between gap-6">
+    <header className={cn('mb-5 flex min-h-10 justify-between gap-6', subtitle ? 'items-end' : 'items-center')}>
       <div className="min-w-0">
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
           <h1 className="text-[28px]/9 font-semibold tracking-[-0.015em] wrap-anywhere">{title}</h1>
