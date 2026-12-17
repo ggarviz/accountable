@@ -3,7 +3,7 @@
 import { AxeBuilder } from '@axe-core/playwright'
 import type { Page } from '@playwright/test'
 
-import { cardOf, closeDeal, columnOf, expect, openBoard, rowOf, tabTo, test, timeline, unique } from './fixtures'
+import { cardOf, closeDeal, columnOf, escapeFrom, expect, openBoard, rowOf, tabTo, test, timeline, unique } from './fixtures'
 
 const RECORDS = ['/organizations/1', '/contacts/1', '/deals/1']
 const PAGES = ['/', '/organizations', '/contacts', '/deals', '/pipeline', '/nowhere', ...RECORDS]
@@ -195,8 +195,7 @@ test('E-35: a deal can be added, edited and deleted with the keyboard alone', as
   await keyboard.press('Enter')
   const form = page.getByRole('dialog', { name: 'New deal' })
   await expect(form.getByLabel('Name')).toBeFocused()
-  await keyboard.press('Escape')
-  await expect(form).toBeHidden()
+  await escapeFrom(page, form)
   await expect(newDeal).toBeFocused()
 
   // Add
@@ -250,8 +249,7 @@ test('E-35: a deal can be added, edited and deleted with the keyboard alone', as
   await keyboard.press('Enter')
   const dialog = page.getByRole('alertdialog')
   await expect(dialog.getByRole('button', { name: 'Cancel' })).toBeFocused()
-  await keyboard.press('Escape')
-  await expect(dialog).toBeHidden()
+  await escapeFrom(page, dialog)
   await expect(deleteButton).toBeFocused()
 
   await keyboard.press('Enter')
@@ -302,8 +300,7 @@ test('E-35: an activity can be logged and edited, and a deal moved, with the key
   await expect(page.getByRole('menuitem', { name: 'Edit' })).toBeFocused()
   await keyboard.press('Enter')
   await expect(edit.getByRole('radio', { name: 'Call' })).toBeFocused()
-  await keyboard.press('Escape')
-  await expect(edit).toBeHidden()
+  await escapeFrom(page, edit)
   await expect(menu).toBeFocused()
 
   // Move the deal to Won, then back to Negotiation, with the stage bar
@@ -312,8 +309,7 @@ test('E-35: an activity can be logged and edited, and a deal moved, with the key
   await tabTo(page, won)
   await keyboard.press('Enter')
   await expect(confirm.getByRole('button', { name: 'Cancel' })).toBeFocused()
-  await keyboard.press('Escape')
-  await expect(confirm).toBeHidden()
+  await escapeFrom(page, confirm)
   await expect(won).toBeFocused()
   await keyboard.press('Enter')
   await expect(confirm.getByRole('button', { name: 'Cancel' })).toBeFocused()
@@ -325,8 +321,7 @@ test('E-35: an activity can be logged and edited, and a deal moved, with the key
   await keyboard.press('Enter')
   const reopen = page.getByRole('dialog', { name: `Reopen ${deal.name}` })
   await expect(reopen.getByLabel('Close date')).toBeFocused()
-  await keyboard.press('Escape')
-  await expect(reopen).toBeHidden()
+  await escapeFrom(page, reopen)
   await expect(negotiation).toBeFocused()
   await keyboard.press('Enter')
   await expect(reopen.getByLabel('Close date')).toBeFocused()

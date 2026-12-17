@@ -50,11 +50,11 @@ Code is grouped by business area. The top of `backend/` is shared by every area 
 | File | What it holds |
 |---|---|
 | `__init__.py` | Makes `backend` a package, so `uv run uvicorn backend.main:app` and `python -m backend.seed` work |
-| `main.py` | `create_app()`: the FastAPI app, with `/api/health` and each area's router under `/api`. On start-up it creates and fills a new database (RUN-2). It's the only file that lists the areas |
+| `main.py` | `create_app()`: the FastAPI app, with `/api/health` and each area's router under `/api`. On start-up it creates and fills a new database (RUN-2). It answers only requests addressed to `127.0.0.1` or `localhost`, so a website can't reach it under a name of its own (RUN-6). It's the only file that lists the areas |
 | `settings.py` | Reads `ACCOUNTABLE_DB` (default `data/accountable.db`) and `ACCOUNTABLE_TODAY` (`YYYY-MM-DD`). Has `today()` and `now()`, the only places the backend asks for the date or time. With `ACCOUNTABLE_TODAY` set, `now()` is that day at the current time of day, so records created in a test fall inside the test's date range |
-| `db.py` | The engine, the one `MetaData` that every area's tables join, and creating the tables. `PRAGMA foreign_keys = ON` on every connection. Everything specific to SQLite lives here, so a move to Postgres touches only this file |
-| `api.py` | What every area's routes share: one database connection and transaction per request, the 404 and 422 replies, the check that a linked record exists, and the required and optional text fields |
-| `seed.py` | `python -m backend.seed`. It copies the database to its backup file, empties it, and loads each area's sample data (RUN-3) |
+| `db.py` | The engine, the one `MetaData` that every area's tables join, creating the tables, and the one transaction that creates and fills them together. `PRAGMA foreign_keys = ON` on every connection. Everything specific to SQLite lives here, so a move to Postgres touches only this file |
+| `api.py` | What every area's routes share: one database connection and transaction per request, saved before the reply is sent, the 404 and 422 replies, the check that a linked record exists, and the required and optional text fields |
+| `seed.py` | `python -m backend.seed`. It copies the database to its backup file, then empties it and loads each area's sample data in one transaction, so a seed cut short changes nothing (RUN-3) |
 | `crm/__init__.py` | The CRM's router, made from the routers of its modules |
 | `crm/tables.py` | The five tables of spec 3 in SQLAlchemy Core: foreign keys set to `ON DELETE SET NULL` or `CASCADE` as the spec says, and a check that an activity has exactly one of `contact_id` and `deal_id` |
 | `crm/deal_rules.py` | The stage table (order, usual probabilities, open stages, funnel order) and RULE-1 to RULE-8: creating a deal, changing a deal and its stage, moving a deal with renumbering, furthest stage, promoting the main contact, expected revenue. The only place the deal rules live |
@@ -66,7 +66,7 @@ Code is grouped by business area. The top of `backend/` is shared by every area 
 | `crm/sample_data.py` | The sample data of SAMPLE-1 to SAMPLE-4 |
 | `tests/conftest.py` | Fixtures: a temporary database file, today fixed at 2026-12-15, and a FastAPI `TestClient` |
 | `tests/helpers.py` | The tests' today, dates around it, and calls to the API that create records with sensible defaults |
-| `tests/test_db.py`, `tests/test_seed.py`, `tests/crm/test_*.py` | Proof B. The tests mirror the modules they test |
+| `tests/test_db.py`, `tests/test_main.py`, `tests/test_seed.py`, `tests/crm/test_*.py` | Proof B. The tests mirror the modules they test |
 
 ### Frontend, `frontend/` (phase 2 unless a phase is named)
 
@@ -202,7 +202,7 @@ Choices 13 and 14 came from that review, and the spec now says the same (Decisio
    }
    ```
 
-   `win_rate_percent`, `average_won_cents` and `best_month` are `null` when they have nothing to count. The page then shows "None yet".
+   `win_rate_percent`, `average_won_cents` and `best_month` are `null` when no deal was won in the range. The page then shows "None yet".
 6. **Sample data:** `crm/sample_data.py`, `seed.py`, and filling a new database on start-up.
    - Each deal's history is written as a path of stages with dates. The deal's stage changes, furthest stage and `created_at` all come from that path.
    - No date in the past is ever later than today.
@@ -446,7 +446,7 @@ Start with the keyboard move and its tests (E-26, E-27), before any styling. It'
 - **The range in the address** is `?range=this-year`, `?range=last-year`, or `?from=2026-03&to=2026-08` for Custom. The last 12 months need nothing. A named range moves on with the calendar, so a bookmark stays right.
 - **Custom** opens two of the browser's own month boxes, starting from the months on the screen. A year half typed is ignored. A range that ends before it starts says "The first month can't be after the last.", and the last good range stays.
 - **While another range loads,** the figures on the screen stay, faded.
-- **"None yet"** shows for the average deal won and the best month when no deal was won, and for the win rate when none was closed. When every closed deal was lost, the win rate is 0%. Revenue won is always an amount, $0.00 if need be.
+- **"None yet"** shows for the win rate, the average deal won and the best month when no deal was won, also when some were lost (DASH-3). Revenue won is always an amount, $0.00 if need be.
 - **The axes** go up in steps of 1, 2 or 5, and the revenue one also in steps of 4 (such as $40K), so a short amount is never rounded. The revenue axis ends at or just above the best month. In a range longer than a year, the months show their year, and over two years the line has no dots.
 - **A stage block** is never narrower than its figures need, so a stage with a small share gets more width than that share. The number of open deals is beside "Open value".
 - **In the funnel,** a stage that no deal reached keeps a thin bar, so it can still be pointed at and focused.
@@ -532,7 +532,7 @@ Most tests use a small dataset made for the test, with today fixed at 2026-12-15
 | B-29 | `crm/test_timelines.py` | Each entry names the record it belongs to | ACT-5 |
 | B-30 | `crm/test_dashboard.py` | With no range given, the dashboard covers Jan 2026 to Dec 2026 | DASH-2 |
 | B-31 | `crm/test_dashboard.py` | Revenue won, deals won, deals lost and win rate count deals by the month of their close date, inside the range | DASH-3 |
-| B-32 | `crm/test_dashboard.py` | Average deal won, and best month, which is the latest month on a tie. Both are null when nothing was won, and win rate is null when nothing was closed | DASH-3 |
+| B-32 | `crm/test_dashboard.py` | Average deal won, and best month, which is the latest month on a tie. Both are null when nothing was won, and so is the win rate, also when some deals were lost | DASH-3 |
 | B-33 | `crm/test_dashboard.py` | Every month of the range is there, with zeros where nothing happened | DASH-5 |
 | B-34 | `crm/test_dashboard.py` | The open figures and stage shares are the same whatever the range | DASH-4, Decision 6 |
 | B-35 | `crm/test_dashboard.py` | The funnel counts only deals created in the range, at every stage up to each deal's furthest. Each stage has its count, its value, and the share by count that went on from the stage before | DASH-6 |
@@ -547,6 +547,9 @@ Most tests use a small dataset made for the test, with today fixed at 2026-12-15
 | B-44 | `crm/test_activities.py` | An activity in a timeline is overdue from the day after its follow-up date, and not once it's done | ACT-4 |
 | B-45 | `crm/test_deal_rules.py` | The reply to creating or editing a deal names a contact who became a customer, and nobody when the contact already was one. Each deal says whether its main contact is a customer | RULE-5, FMT-4 |
 | B-46 | `test_settings.py` | With no settings, today is the computer's local date, now is this moment in UTC, and the database is `data/accountable.db`. With today fixed, now falls on that day | FMT-3, RUN-2 |
+| B-47 | `test_db.py` | When another program holds the database file so a change can't be saved, the reply is an error and the old value stays. Once the file is free, the same change is saved | RUN-4 |
+| B-48 | `test_seed.py` | Cut short before the end:<br>• a seed changes nothing, the app reads the data from before all along, and the next seed still copies that data;<br>• a first start leaves no tables, so the next one fills the database, and a seed doesn't replace an earlier copy with an empty one | RUN-2, RUN-3 |
+| B-49 | `test_main.py` | The backend answers requests addressed to `127.0.0.1` or `localhost`, and refuses any other name with a 400 | RUN-6 |
 
 ### Frontend unit tests (Vitest, beside the code, time zone America/Los_Angeles)
 
@@ -570,7 +573,7 @@ File names are under `frontend/src/`.
 | F-14 | `components/DataTable.test.tsx` | 120 rows show "1–50 of 120", Next shows 51–100, and a new search goes back to page 1. Also the row count, and the empty and no-match texts | TBL-5, TBL-7 | 2 |
 | F-15 | `features/deals/DealForm.test.tsx`, `features/deals/deal.test.ts` | Choosing a stage fills in its probability, which can then be changed. Changing a deal from Won to an open stage sets the close date to today + 30. Errors show under their fields in FMT-5's words. When saving fails, the form stays open with what was typed | DEAL-6, DEAL-7, FMT-5 | 2 |
 | F-16 | `features/dashboard/FunnelRibbon.test.tsx` | Given two different sets of funnel figures, the drawing follows each: bar heights follow value, the bands show the share, and the labels show stage, value and count. The hidden table lists the figures. Deals worth nothing, or no deals at all, don't break it | DASH-6, A11Y-5 | 5 |
-| F-17 | `features/dashboard/RevenuePanel.test.tsx` | A win rate of 18 out of 26 shows 69%. A range with no wins shows "None yet", and one with only losses a win rate of 0% | DASH-3 | 5 |
+| F-17 | `features/dashboard/RevenuePanel.test.tsx` | A win rate of 18 out of 26 shows 69%. A range with no wins shows "None yet", and so does one with only losses, with how many were lost | DASH-3 | 5 |
 | F-18 | `features/contacts/ContactForm.test.tsx` | An email that doesn't look like one shows "Enter an email address like name@example.com." under the field. An empty email is accepted, and Phone takes any text | CON-5, FMT-5 | 2 |
 | F-19 | `features/deals/deal.test.ts` | Deals on another record's page list the open ones first, by close date, then the latest closed. The messages after a move and after saving the form name a new customer. The dialog before a move to Won names the main contact only when the win makes them a customer. Only a move that closes or reopens a deal asks first | ORG-3, CON-4, DEAL-7, DEAL-8, FMT-4 | 3, 4 |
 | F-20 | `features/activities/ActivityForm.test.tsx` | Logging an activity:<br>• it starts as a note, now, and an untouched time is left to the server;<br>• a time given is saved in UTC;<br>• errors show under their fields.<br>Editing one saves only what changed, and taking away the follow-up date takes away Done | ACT-1, ACT-2, FMT-3, FMT-5 | 3 |
@@ -650,8 +653,8 @@ The success criteria ask for things no test can show. These are done by a person
 
 | Criterion in `docs/intent.md` | Tests | Checks by hand |
 |---|---|---|
-| 1. One command, dashboard, sample data | E-1, E-2, E-3, E-42, B-39, B-42, B-46, F-22, F-24 | H-1, H-2, H-4 |
-| 2. Add, find, sort, edit, delete; kept; reset | E-4, E-5, E-6, E-9, E-10, E-12, E-38, E-40, E-41, B-3, B-18 to B-24, B-43, F-7, F-12 to F-14, F-18, F-23, F-25 | H-3 |
+| 1. One command, dashboard, sample data | E-1, E-2, E-3, E-42, B-39, B-42, B-46, B-48, B-49, F-22, F-24 | H-1, H-2, H-4 |
+| 2. Add, find, sort, edit, delete; kept; reset | E-4, E-5, E-6, E-9, E-10, E-12, E-38, E-40, E-41, B-3, B-18 to B-24, B-43, B-47, B-48, F-7, F-12 to F-14, F-18, F-23, F-25 | H-3 |
 | 3. Filters and linked records | E-6, E-8, E-11, F-19 | |
 | 4. Pipeline moves, rules, totals, late deals | E-7, E-16, E-18 to E-27, E-39, B-4 to B-17, B-45, F-9 to F-11, F-19, F-21 | |
 | 5. Activities, follow-ups, timelines | E-13 to E-17, E-31, B-25 to B-29, B-36, B-44, F-20 | |
@@ -671,17 +674,17 @@ Every requirement ID in `docs/spec.md`, the phases that build it and the tests t
 Every phase runs a test of each requirement it builds, apart from these exceptions:
 
 - RUN-1, RUN-5 and RUN-7, proved as above;
-- RUN-6, which phase 2 left to a check by hand, and E-42 tests since the Test stage;
+- RUN-6, which phase 2 left to a check by hand, and B-49 and E-42 test since the Test stage;
 - FMT-4's wording rule, which is read by eye.
 
 | Spec ID | Built in phase | Unit tests | End-to-end tests | Checks by hand |
 |---|---|---|---|---|
 | RUN-1 | 2 | — | Every E test, which starts the app through `dev.mjs` | H-1, H-2 |
-| RUN-2 | 1 | B-42, B-46 | E-1 | — |
-| RUN-3 | 1 | B-43 | E-38 | H-3 |
-| RUN-4 | 1 | B-3 | E-5, E-21 | H-3 |
+| RUN-2 | 1 | B-42, B-46, B-48 | E-1 | — |
+| RUN-3 | 1 | B-43, B-48 | E-38 | H-3 |
+| RUN-4 | 1 | B-3, B-47 | E-5, E-21 | H-3 |
 | RUN-5 | 2 | — | Every E test, through the request guard | H-4 |
-| RUN-6 | 2 | — | E-42 | H-8 |
+| RUN-6 | 2 | B-49 | E-42 | H-8 |
 | RUN-7 | 1, 2 | — | `npm test` runs every suite | — |
 | TBL-1 | 2 | F-12 | E-4 | — |
 | TBL-2 | 2 | F-13 | E-4, E-6 | — |

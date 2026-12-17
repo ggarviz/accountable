@@ -1,7 +1,7 @@
 """`npm run seed` (`python -m backend.seed`): replace all the data with the sample data (RUN-3).
 
 It first copies the database beside it, with .backup before .db, replacing any earlier copy, so a
-reset made by mistake doesn't lose real data.
+reset made by mistake doesn't lose real data. The rest is one transaction: cut short, it changes nothing.
 """
 
 from pathlib import Path
@@ -23,12 +23,13 @@ def reseed(path: Path) -> Path | None:
     engine = db.make_engine(path)
     try:
         backup = None
-        if path.exists():
-            backup = backup_path(path)
-            db.copy_database(engine, backup)
-            db.drop_tables(engine)
-        db.create_tables(engine)
-        load_sample_data(engine)
+        with db.setup_transaction(engine) as conn:
+            if not db.is_empty(conn):
+                backup = backup_path(path)
+                db.copy_database(engine, backup)
+                db.drop_tables(conn)
+            db.create_tables(conn)
+            load_sample_data(conn)
         return backup
     finally:
         engine.dispose()

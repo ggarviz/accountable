@@ -59,8 +59,8 @@ def test_b32_average_deal_won_and_best_month(api: Api):
     assert results["win_rate_percent"] == 80
 
 
-def test_b32_nothing_won_gives_nulls_and_nothing_closed_gives_no_win_rate(api: Api):
-    """DASH-3: the page shows "None yet"."""
+def test_b32_nothing_won_gives_nulls(api: Api):
+    """DASH-3: the page shows "None yet", also when every closed deal was lost."""
     empty = api.get("/dashboard")["results"]
     assert empty == {
         "revenue_won_cents": 0,
@@ -73,7 +73,7 @@ def test_b32_nothing_won_gives_nulls_and_nothing_closed_gives_no_win_rate(api: A
 
     closed_deal(api, "lost", "2026-08-10", 900)
     only_lost = api.get("/dashboard")["results"]
-    assert (only_lost["win_rate_percent"], only_lost["average_won_cents"], only_lost["best_month"]) == (0, None, None)
+    assert only_lost == empty | {"deals_lost": 1}
 
 
 def test_b33_every_month_of_the_range_is_there_with_zeros(api: Api):

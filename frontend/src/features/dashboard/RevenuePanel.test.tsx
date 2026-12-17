@@ -52,9 +52,9 @@ describe('F-17: the revenue panel', () => {
     for (const label of ['Win rate', 'Average deal won', 'Best month']) expect(figure(label)).toEqual(['None yet'])
   })
 
-  it('shows a win rate of zero when every deal was lost', () => {
-    show({ ...NOTHING_WON, deals_lost: 3, win_rate_percent: 0 })
-    expect(figure('Win rate')).toEqual(['0%'])
-    expect(figure('Best month')).toEqual(['None yet'])
+  it('says "None yet" when every closed deal was lost, and how many were', () => {
+    show({ ...NOTHING_WON, deals_lost: 3 })
+    for (const label of ['Win rate', 'Average deal won', 'Best month']) expect(figure(label)).toEqual(['None yet'])
+    expect(screen.getByText('lost', { selector: 'li span' })).toHaveTextContent('3 lost')
   })
 })

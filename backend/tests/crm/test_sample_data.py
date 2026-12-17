@@ -5,20 +5,18 @@ from datetime import date, datetime, timedelta
 from pathlib import Path
 
 import pytest
-from fastapi.testclient import TestClient
 from sqlalchemy import select
 
 from backend import crm, db
 from backend.crm.deal_rules import FUNNEL_STAGES, OPEN_STAGES, first_furthest, furthest_after
 from backend.crm.tables import activities, contacts, deals, organizations, stage_changes
-from backend.main import create_app
-from backend.tests.helpers import TODAY, Api, local_date
+from backend.tests.helpers import TODAY, Api, app_client, local_date
 
 
 @pytest.fixture
 def sample(db_path: Path):
     """A client on a new database, which start-up fills with the sample data."""
-    with TestClient(create_app()) as client:
+    with app_client() as client:
         yield Api(client)
 
 
@@ -98,7 +96,7 @@ def test_b40_the_activities_and_histories_hold_together(sample: Api):
 
 def test_b40_activities_of_every_type_and_follow_ups_in_every_state(db_path: Path):
     """SAMPLE-1, SAMPLE-3: about 150 activities; 4 follow-ups overdue, 6 in the next 14 days, some later, some done."""
-    with TestClient(create_app()):
+    with app_client():
         pass
     engine = db.make_engine(db_path)
     with engine.connect() as conn:
@@ -118,8 +116,8 @@ def test_b40_activities_of_every_type_and_follow_ups_in_every_state(db_path: Pat
 def dump(path: Path, today: date) -> dict[str, list[tuple]]:
     """Load the sample data for `today` into a new database at `path`, and read back every row."""
     engine = db.make_engine(path)
-    db.create_tables(engine)
-    with engine.begin() as conn:
+    with db.setup_transaction(engine) as conn:
+        db.create_tables(conn)
         crm.load_sample_data(conn, today)
     with engine.connect() as conn:
         rows = {

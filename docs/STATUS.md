@@ -101,6 +101,18 @@
 
   `npm test` passes: 142 backend cases, 160 Vitest cases and 77 Playwright tests. They add F-26, for the revenue axis.
 
+- **Review of `mvp` against `main` (2026-12-16),** following `docs/REVIEW.md`. It found four issues, which no test covered. Both Important ones could lose data. All four are fixed, each with a test that failed before its fix:
+  1. **Important: a save could be reported as successful and then lost** (RUN-4, `backend/api.py`). FastAPI ran the commit after it had sent the reply. When the commit failed, such as with another program holding the database file for more than 5 seconds or with a full disk, the app had already said "Deal saved." **Fixed:** the commit comes before the reply, so a save that fails says so (B-47).
+  2. **Important: an interrupted `npm run seed` could destroy the only backup** (RUN-3, `backend/seed.py`). It dropped, made and filled the tables in separate steps, not in the one transaction of risk 13 in `docs/plan.md`. Stopped partway, it left an empty database, and running it again copied that over the backup. While it ran, the open app got empty lists and errors. An interrupted first start had the same cause (RUN-2, `backend/main.py`): the sample data was never added. **Fixed:** the tables and their data are one transaction, in the seed and in the first start. Cut short, either one changes nothing, and the app reads the old data until the new data is complete (B-48).
+  3. **Nit: the win rate showed 0%** when every closed deal in the range was lost, where DASH-3 says "None yet" when no deal was won. **Fixed:** it says "None yet", with the number lost under it, as the spec has it. The plan had 0%, and now agrees with the spec (B-32, F-17).
+  4. **Nit: the backend answered requests for any host name** (`backend/main.py`), which a malicious website could use to try to reach the data. **Fixed:** it answers only to `127.0.0.1` and `localhost` (B-49).
+
+  The fixes were also tried on real servers with databases of their own: a seed and a first start killed partway, five seeds while the app was in use, and a save while another program held the file.
+
+  Testing again showed that the keyboard tests (E-35) failed now and then, also without these fixes. A button's tooltip is still there for a moment after the keyboard opens a dialog, and it took the Escape meant for the dialog. The tests now wait for it to go (`escapeFrom` in `e2e/fixtures.ts`). The app is unchanged: a person isn't that fast, and a second Escape works.
+
+  `npm test` passes: 152 backend cases, 160 Vitest cases and 77 Playwright tests. They add B-47 to B-49. After the change to the keyboard tests, 50 repeats of them passed, 30 with the fixes and 20 with the old backend, where 4 of 24 had failed before it.
+
 ## Next
 
 - The rest of the Test stage: the checks by hand in section 4 of `docs/plan.md` (H-1 to H-9). Nobody has yet tried the app with a screen reader (H-7), or in Edge (H-6).

@@ -5,6 +5,8 @@ from typing import Any
 
 from fastapi.testclient import TestClient
 
+from backend.main import create_app
+
 TODAY = date(2026, 12, 15)
 
 
@@ -16,6 +18,11 @@ def days(n: int) -> str:
 def local_date(moment: str) -> date:
     """The local date of a time the API returned."""
     return datetime.fromisoformat(moment).astimezone().date()
+
+
+def app_client(**options: Any) -> TestClient:
+    """A client on a new app, at this computer's address: the app refuses the test client's usual "testserver"."""
+    return TestClient(create_app(), base_url="http://127.0.0.1", **options)
 
 
 class Api:

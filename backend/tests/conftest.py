@@ -9,8 +9,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from backend import db
-from backend.main import create_app
-from backend.tests.helpers import TODAY, Api
+from backend.tests.helpers import TODAY, Api, app_client
 
 
 @pytest.fixture
@@ -26,9 +25,10 @@ def db_path(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
 def client(db_path: Path):
     """A client on an empty database. Its tables exist before start-up, so no sample data is loaded."""
     engine = db.make_engine(db_path)
-    db.create_tables(engine)
+    with db.setup_transaction(engine) as conn:
+        db.create_tables(conn)
     engine.dispose()
-    with TestClient(create_app()) as client:
+    with app_client() as client:
         yield client
 
 

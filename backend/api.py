@@ -11,12 +11,16 @@ from sqlalchemy import Connection, Table, select
 
 
 def _connection(request: Request) -> Iterator[Connection]:
-    """One transaction per request: committed when the route succeeds, rolled back when it fails."""
+    """One transaction per request: committed when the route succeeds, rolled back when it fails.
+
+    Its scope below ends it before the reply is sent, so a commit that fails gets an error reply (RUN-4).
+    FastAPI's default scope ends it after.
+    """
     with request.app.state.engine.begin() as conn:
         yield conn
 
 
-Conn = Annotated[Connection, Depends(_connection)]
+Conn = Annotated[Connection, Depends(_connection, scope="function")]
 
 
 def not_found(what: str) -> HTTPException:

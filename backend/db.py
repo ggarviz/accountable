@@ -4,10 +4,12 @@ Everything specific to SQLite lives here, so a move to another database changes 
 """
 
 import sqlite3
+from collections.abc import Iterator
+from contextlib import contextmanager
 from datetime import datetime, timezone
 from pathlib import Path
 
-from sqlalchemy import Engine, MetaData, String, TypeDecorator, create_engine, event, inspect
+from sqlalchemy import Connection, Engine, MetaData, String, TypeDecorator, create_engine, event, inspect
 
 metadata = MetaData()
 
@@ -47,16 +49,31 @@ def make_engine(path: Path) -> Engine:
     return engine
 
 
-def create_tables(engine: Engine) -> bool:
-    """Create the database's folder and any missing tables. Says whether the database was empty."""
+@contextmanager
+def setup_transaction(engine: Engine) -> Iterator[Connection]:
+    """One transaction for tables and their data: all of it is saved, or none. Makes the database's folder.
+
+    Python starts a transaction only before a change to rows, so creating or dropping a table would be saved at
+    once. This one is started by hand. Until it ends, others read the data from before, and their changes wait.
+    """
     Path(engine.url.database).parent.mkdir(parents=True, exist_ok=True)
-    was_empty = not inspect(engine).get_table_names()
-    metadata.create_all(engine)
-    return was_empty
+    with engine.begin() as conn:
+        conn.exec_driver_sql("BEGIN IMMEDIATE")
+        yield conn
 
 
-def drop_tables(engine: Engine) -> None:
-    metadata.drop_all(engine)
+def is_empty(conn: Connection) -> bool:
+    """Whether the database has no tables yet."""
+    return not inspect(conn).get_table_names()
+
+
+def create_tables(conn: Connection) -> None:
+    """Create any missing tables."""
+    metadata.create_all(conn)
+
+
+def drop_tables(conn: Connection) -> None:
+    metadata.drop_all(conn)
 
 
 def copy_database(engine: Engine, destination: Path) -> None:

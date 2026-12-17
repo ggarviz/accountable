@@ -149,6 +149,17 @@ export async function tabTo(page: Page, control: Locator) {
   throw new Error('Tab never reached the control')
 }
 
+/**
+ * Closes an open dialog with Escape. When the keyboard opened it, the tooltip of its button is still there
+ * for a moment, and would take the key: Escape closes what is on top.
+ */
+export async function escapeFrom(page: Page, dialog: Locator) {
+  // By its slot: an open dialog hides everything else from roles.
+  await expect(page.locator('[data-slot="tooltip-content"]')).toHaveCount(0)
+  await page.keyboard.press('Escape')
+  await expect(dialog).toBeHidden()
+}
+
 /** On a deal's page, moves it to Won or Lost with the stage bar, and confirms (DEAL-8). */
 export async function closeDeal(page: Page, stage: 'Won' | 'Lost') {
   await page.getByRole('button', { name: `Move to ${stage}` }).click()

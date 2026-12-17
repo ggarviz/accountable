@@ -8,7 +8,8 @@ from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
-from sqlalchemy import Engine
+from fastapi.middleware.trustedhost import TrustedHostMiddleware
+from sqlalchemy import Connection
 
 from backend import crm, db, settings
 
@@ -16,11 +17,10 @@ AREAS = (crm,)
 """Each area offers `router` and `load_sample_data(conn, today)`."""
 
 
-def load_sample_data(engine: Engine) -> None:
+def load_sample_data(conn: Connection) -> None:
     """Load every area's sample data, with its dates counted from today."""
-    with engine.begin() as conn:
-        for area in AREAS:
-            area.load_sample_data(conn, settings.today())
+    for area in AREAS:
+        area.load_sample_data(conn, settings.today())
 
 
 def create_app() -> FastAPI:
@@ -29,14 +29,19 @@ def create_app() -> FastAPI:
 
     @asynccontextmanager
     async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
-        if db.create_tables(engine):
-            load_sample_data(engine)
+        with db.setup_transaction(engine) as conn:
+            new = db.is_empty(conn)
+            db.create_tables(conn)
+            if new:
+                load_sample_data(conn)
         yield
         engine.dispose()
 
     # FastAPI's /docs and /redoc pages load their scripts from the internet, which RUN-5 rules out.
     app = FastAPI(title="Accountable", lifespan=lifespan, docs_url=None, redoc_url=None)
     app.state.engine = engine
+    # A website can point its own name at this computer, and its pages could then read the data (RUN-6).
+    app.add_middleware(TrustedHostMiddleware, allowed_hosts=["127.0.0.1", "localhost"])
 
     @app.get("/api/health", tags=["health"])
     def health() -> dict[str, str]:

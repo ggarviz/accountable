@@ -47,7 +47,7 @@ class Results(BaseModel):
     deals_won: int
     deals_lost: int
     win_rate_percent: int | None
-    """Null when no deal was won or lost in the range."""
+    """Null when no deal was won in the range, even when some were lost."""
     average_won_cents: int | None
     """Null when no deal was won in the range."""
     best_month: BestMonth | None
@@ -176,7 +176,7 @@ def _results(conn: Connection, month_names: list[str], start: date, end: date) -
         revenue_won_cents=revenue,
         deals_won=won,
         deals_lost=lost,
-        win_rate_percent=_percent(won, won + lost) if won + lost else None,
+        win_rate_percent=_percent(won, won + lost) if won else None,
         average_won_cents=(2 * revenue + won) // (2 * won) if won else None,
         best_month=BestMonth(month=best.month, revenue_won_cents=best.revenue_won_cents) if best else None,
     )
