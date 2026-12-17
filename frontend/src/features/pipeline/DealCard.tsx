@@ -5,6 +5,7 @@ import { Link } from 'react-router'
 
 import type { Deal, Stage } from '@/features/deals/deal'
 import { LatePill } from '@/features/deals/LatePill'
+import { rememberOpened } from '@/features/deals/openedCard'
 import { formatDate, formatMoney, formatPercent } from '@/lib/format'
 
 /** How a card is being moved. */
@@ -74,6 +75,7 @@ const CardLink = memo(function CardLink({ ref, deal, lifted, listeners, describe
       id={cardId(deal.id)}
       to={`/deals/${deal.id}`}
       draggable={false}
+      onClick={() => rememberOpened(deal.id)}
       aria-describedby={describedBy}
       {...listeners}
       className={cn(

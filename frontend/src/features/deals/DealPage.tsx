@@ -1,4 +1,5 @@
 import { cn } from 'cn'
+import { ArrowLeftIcon } from 'lucide-react'
 import { Link, useNavigate } from 'react-router'
 
 import { Detail, DetailList } from '@/components/DetailList'
@@ -13,6 +14,7 @@ import { useRecordId } from '@/lib/useRecordId'
 import { DealForm } from './DealForm'
 import { DeleteDealDialog } from './DeleteDealDialog'
 import { LatePill } from './LatePill'
+import { rememberOpened } from './openedCard'
 import { useDeal } from './queries'
 import { StageBadge } from './StageBadge'
 import { StageBar } from './StageBar'
@@ -35,6 +37,14 @@ function Deal({ id }: { id: number }) {
   }
   return (
     <>
+      <Link
+        to="/pipeline"
+        onClick={() => rememberOpened(id)}
+        className={cn(linkClass, 'mb-2 inline-flex items-center gap-1.5 text-sm')}
+      >
+        <ArrowLeftIcon className="size-4" />
+        Back to pipeline
+      </Link>
       <RecordPage
         title={deal.name}
         badge={<StageBadge stage={deal.stage} />}

@@ -87,7 +87,7 @@ Code is grouped by business area. The top of `backend/` is shared by every area 
 | `src/components/` | Shared components, which know nothing about the CRM:<br>• page frame: `Layout.tsx` (skip link, top bar, main area), `TopBar.tsx`, `PageHeader.tsx`, `ServerBanner.tsx`, `NotFound.tsx`, `EmptyState.tsx`;<br>• tables: `DataTable.tsx`, `tableAddress.ts` (search, filter, sort and page in the address), `FilterChips.tsx`, `IconButton.tsx`, `Badge.tsx`;<br>• dialogs and fields: `DeleteDialog.tsx` (the area that opens it passes the delete-impact address and its wording), `FormDialog.tsx`, `FormError.tsx` (3), `Field.tsx`, `EntityCombobox.tsx`, `MoneyInput.tsx`, `DateInput.tsx` (3);<br>• record pages (3): `RecordPage.tsx` (the frame, its sections, and what shows while there's no record), `DetailList.tsx`, `AlertPill.tsx` |
 | `src/features/organizations/` | `organization.ts` (its types and the DEL-1 wording for an organization), `queries.ts` (its hooks for loading and saving), `OrganizationsPage.tsx` and `OrganizationForm.tsx`, then `OrganizationPage.tsx`, `DeleteOrganizationDialog.tsx` and `Website.tsx` (3) |
 | `src/features/contacts/` | `contact.ts` (types, full name, sort key, statuses and their colors, delete wording), `queries.ts`, `StatusBadge.tsx`, `ContactsPage.tsx` and `ContactForm.tsx`, then `ContactPage.tsx`, `ContactList.tsx`, `DeleteContactDialog.tsx` and `Email.tsx` (3) |
-| `src/features/deals/` | `deal.ts`: the types, the delete wording, and the stage table, matching the backend's, with each stage's color, tint, text color on its fill, and the patch behind a count on it (5.2). `queries.ts`, with the `['deals']` list the table and the board share. `StageBadge.tsx`, `LatePill.tsx`, `NewDealButton.tsx`, `DealsPage.tsx` and `DealForm.tsx`, then `DealPage.tsx`, `StageBar.tsx`, `ReopenDialog.tsx`, `CloseDealDialog.tsx`, `DealList.tsx` and `DeleteDealDialog.tsx` (3). `MoveDialog.tsx` (4), the question the stage bar and the board ask before closing or reopening a deal |
+| `src/features/deals/` | `deal.ts`: the types, the delete wording, and the stage table, matching the backend's, with each stage's color, tint, text color on its fill, and the patch behind a count on it (5.2). `queries.ts`, with the `['deals']` list the table and the board share. `StageBadge.tsx`, `LatePill.tsx`, `NewDealButton.tsx`, `DealsPage.tsx` and `DealForm.tsx`, then `DealPage.tsx`, `StageBar.tsx`, `ReopenDialog.tsx`, `CloseDealDialog.tsx`, `DealList.tsx` and `DeleteDealDialog.tsx` (3). `MoveDialog.tsx` (4), the question the stage bar and the board ask before closing or reopening a deal. `openedCard.ts` (Test stage), the deal whose card gets the focus back on the board |
 | `src/features/activities/` (3) | `activity.ts` (types, icons and their colors, delete wording), `queries.ts`, `ActivityFields.tsx` (the fields the form and the dialog share), `ActivityForm.tsx`, `ActivityDialog.tsx`, `Timeline.tsx` and `TimelineEntry.tsx`. `EntryTile.tsx` and `RecordLink.tsx` (5), an entry's icon and the link to its record, which the dashboard shows too |
 | `src/features/pipeline/` (4) | `PipelinePage.tsx`, `BoardHeader.tsx`, `DealBoard.tsx` (moving cards), `Column.tsx`, `ColumnHeader.tsx` and `DealCard.tsx`. Also:<br>• `queries.ts`: saving a move that already shows, and putting the card back when it fails;<br>• `board.ts`: `applyMove` and the board totals, for the immediate update on a move;<br>• `keyboard.ts`, which moves a card by column and place;<br>• `announcements.ts`, for the screen reader;<br>• `KeyHint.tsx`, the key hints at the bottom of the screen |
 | `src/features/dashboard/` (5) | `DashboardPage.tsx`, `queries.ts`, and `range.ts`, the date range choices kept in the page address. The panels: `DateRange.tsx`, `RevenuePanel.tsx`, `RevenueChart.tsx`, `WonLostChart.tsx`, `WinRateBar.tsx`, `PipelineToday.tsx`, `FunnelRibbon.tsx`, `FollowUps.tsx` and `RecentActivity.tsx`. What they share:<br>• `Panel.tsx`, a white panel with its heading, and `NothingLogged.tsx`, what an empty one says;<br>• `axes.ts`, what keeps the two monthly charts in line;<br>• `ChartTip.tsx`, what a tooltip says;<br>• `ChartTable.tsx`, the hidden table of a chart's figures |
@@ -391,7 +391,7 @@ Start with the keyboard move and its tests (E-26, E-27), before any styling. It'
 - **← and →** keep the card at the same index, or last in a shorter column.
 - **While a card moves with the keyboard,** Enter and Tab do nothing, and a click anywhere cancels the move. Otherwise the keys could go on moving a card the user had left.
 - **The board reads the keys of a move itself.** dnd-kit starts to listen a moment after Space, and on a busy computer it lost the keys pressed right away.
-- **The focus follows the card** into another column, and back when the move is cancelled. The board announces each step itself, with dnd-kit's own announcements turned off.
+- **The focus follows the card** into another column, and back when the move is cancelled. Since the Test stage it also goes back to the card that was opened, when the user returns to the board, with "Back to pipeline" on the deal's page or any other way. The board announces each step itself, with dnd-kit's own announcements turned off.
 - **While a dialog asks,** the card stays where it was dropped and the totals don't change. Cancel says "Move cancelled…" to a screen reader. If the move fails, the dialog stays open and says so.
 - **A failed move** puts back only its own card, so another move made meanwhile isn't lost. Moves are saved one at a time, in the order the cards were dropped, and the deals load again after the last one.
 - **Messages:** a move inside a column shows none, since the stage is the same.
@@ -630,6 +630,7 @@ File names are under `frontend/src/`.
 | E-40 | `organizations.spec.ts` | The Industry field suggests the industries already in use. A website typed as `brightline.example` is saved as `https://brightline.example`, and its link opens in a new tab | ORG-1, ORG-4 | 2 | 2 |
 | E-41 | `deals.spec.ts` | A year of more than four digits can't be typed in a date box, which would crash the page | DEAL-1, FMT-1 | 2 | 3 |
 | E-42 | `start.spec.ts` | Both servers answer on this computer, and neither answers on its network addresses | RUN-6 | 1 | Test |
+| E-43 | `pipeline-keyboard.spec.ts` | Back on the board after opening a deal, with the keyboard or the mouse, the focus is on its card, with its ring:<br>• with the browser's Back and with the top bar's link;<br>• also when the deal was moved on its page, so its card is in another column;<br>• brought into sight in a long column.<br>The next time, the focus isn't moved. "Back to pipeline" is the first stop of Tab on a deal's page opened from the board, and puts the focus on that deal's card however the page was opened | DEAL-5, PIPE-5 | 4, 8 | Test |
 
 The guard in `fixtures.ts` checks two things in every test: no request leaves the computer (RUN-5), and the console has no errors (criterion 9).
 
@@ -656,11 +657,11 @@ The success criteria ask for things no test can show. These are done by a person
 | 1. One command, dashboard, sample data | E-1, E-2, E-3, E-42, B-39, B-42, B-46, B-48, B-49, F-22, F-24 | H-1, H-2, H-4 |
 | 2. Add, find, sort, edit, delete; kept; reset | E-4, E-5, E-6, E-9, E-10, E-12, E-38, E-40, E-41, B-3, B-18 to B-24, B-43, B-47, B-48, F-7, F-12 to F-14, F-18, F-23, F-25 | H-3 |
 | 3. Filters and linked records | E-6, E-8, E-11, F-19 | |
-| 4. Pipeline moves, rules, totals, late deals | E-7, E-16, E-18 to E-27, E-39, B-4 to B-17, B-45, F-9 to F-11, F-19, F-21 | |
+| 4. Pipeline moves, rules, totals, late deals | E-7, E-16, E-18 to E-27, E-39, E-43, B-4 to B-17, B-45, F-9 to F-11, F-19, F-21 | |
 | 5. Activities, follow-ups, timelines | E-13 to E-17, E-31, B-25 to B-29, B-36, B-44, F-20 | |
 | 6. Dashboard figures and date range | E-28 to E-33, B-30 to B-38, F-8, F-16, F-17, F-26 | |
 | 7. Sharp, on brand, stunning dashboard | E-34 | H-5 |
-| 8. AA contrast, keyboard, Chrome and Edge | E-26, E-27, E-33 to E-37, F-6, F-21 | H-6, H-7 |
+| 8. AA contrast, keyboard, Chrome and Edge | E-26, E-27, E-33 to E-37, E-43, F-6, F-21 | H-6, H-7 |
 | 9. Used end to end, no console errors | Every E test, through the console guard | H-9 |
 
 ### Every spec ID, its phases and its proof
@@ -711,7 +712,7 @@ Every phase runs a test of each requirement it builds, apart from these exceptio
 | DEAL-2 | 2 | — | E-7 | — |
 | DEAL-3 | 2 | — | E-8 | — |
 | DEAL-4 | 1, 2, 4 | B-22 | E-7, E-24 | — |
-| DEAL-5 | 3 | — | E-11, E-16 | — |
+| DEAL-5 | 3 | — | E-11, E-16, E-43 | — |
 | DEAL-6 | 2 | F-15 | E-9 | — |
 | DEAL-7 | 1, 2, 3, 4 | B-8, B-16, F-15, F-19 | E-16, E-22, E-27 | — |
 | DEAL-8 | 3, 4 | F-19 | E-16, E-20, E-27 | — |
@@ -727,7 +728,7 @@ Every phase runs a test of each requirement it builds, apart from these exceptio
 | PIPE-2 | 1, 4 | B-13, B-14, B-15 | E-18, E-21, E-25 | — |
 | PIPE-3 | 4 | F-10 | E-19 | — |
 | PIPE-4 | 4 | — | E-23 | — |
-| PIPE-5 | 4 | — | E-24, E-27 | — |
+| PIPE-5 | 4 | — | E-24, E-27, E-43 | — |
 | PIPE-6 | 4 | F-11, F-21 | E-26, E-27 | H-7 |
 | PIPE-7 | 4 | F-9 | E-25 | — |
 | ACT-1 | 1, 3 | B-19, F-20 | E-13 | — |

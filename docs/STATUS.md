@@ -113,6 +113,12 @@
 
   `npm test` passes: 152 backend cases, 160 Vitest cases and 77 Playwright tests. They add B-47 to B-49. After the change to the keyboard tests, 50 repeats of them passed, 30 with the fixes and 20 with the old backend, where 4 of 24 had failed before it.
 
+- **Checks by hand, the keyboard (2026-12-17).** The student went through the keyboard tests by hand. Two things came out of it:
+  - **Back on the pipeline, the focus was lost** after opening a deal from its card. It now returns to that card, with its ring, also when the deal was opened with the mouse or moved on its own page (PIPE-5, Decision 22 in the spec, E-43). The code is `useReturnToCard` in `DealBoard.tsx`, and `openedCard.ts`.
+  - **Nothing on a deal's page said how to go back.** It now starts with a "Back to pipeline" link, the first stop of Tab after opening a deal (DEAL-5, E-43).
+
+  `npm test` passes: 152 backend cases, 160 Vitest cases and 80 Playwright tests. They add E-43.
+
 ## Next
 
 - The rest of the Test stage: the checks by hand in section 4 of `docs/plan.md` (H-1 to H-9). Nobody has yet tried the app with a screen reader (H-7), or in Edge (H-6).

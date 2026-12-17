@@ -198,3 +198,93 @@ test('E-27: reopening a deal opens its dialog on the close date', async ({ page,
   await expect(card).toContainText('Jan 14, 2027')
   await expect(card).toContainText('75%')
 })
+
+test('E-43: coming back to the board puts the focus on the card that was opened', async ({ page, api }) => {
+  const { id, name } = await api.deal({ stage: 'proposal' })
+  await openBoard(page)
+  const { keyboard } = page
+  const pipeline = page.getByRole('navigation', { name: 'Sections' }).getByRole('link', { name: 'Pipeline' })
+  const opened = async () => {
+    await expect(page).toHaveURL(`/deals/${id}`)
+    await expect(page.getByRole('heading', { level: 1, name })).toBeVisible()
+  }
+  const expectFocus = async (stage: string) => {
+    const card = cardOf(page, name, stage)
+    await expect(card).toBeFocused()
+    await expect(card).toBeInViewport({ ratio: 0.9 })
+    // The ring shows, also when the mouse opened the deal.
+    await expect(card).toHaveCSS('outline-style', 'solid')
+  }
+
+  // Opened with the keyboard, and back with the browser
+  await tabTo(page, cardOf(page, name))
+  await keyboard.press('Enter')
+  await opened()
+  await page.goBack()
+  await expectFocus('Proposal')
+
+  // With the mouse, and back with the browser or with the top bar
+  await cardOf(page, name).click()
+  await opened()
+  await page.goBack()
+  await expectFocus('Proposal')
+  await cardOf(page, name).click()
+  await opened()
+  await pipeline.click()
+  await expectFocus('Proposal')
+
+  // Moved on its page, so that its card changes column once the deals load again
+  await keyboard.press('Enter')
+  await opened()
+  await page.getByRole('button', { name: 'Move to Negotiation' }).click()
+  await expect(page.getByRole('button', { name: 'Negotiation, the current stage' })).toBeVisible()
+  const { promise: held, resolve: reply } = Promise.withResolvers<void>()
+  await page.route('**/api/deals', async (route) => {
+    await held
+    await route.continue()
+  })
+  await page.goBack()
+  await expectFocus('Proposal')
+  reply()
+  await expectFocus('Negotiation')
+
+  // Only once: the next time, the focus stays on the link.
+  await page.getByRole('navigation', { name: 'Sections' }).getByRole('link', { name: 'Deals' }).click()
+  await expect(page.getByRole('heading', { level: 1, name: 'Deals' })).toBeVisible()
+  await pipeline.click()
+  await expect(cardOf(page, name, 'Negotiation')).toBeVisible()
+  await expect(pipeline).toBeFocused()
+})
+
+test('E-43: the card that was opened is brought back into sight in a long column', async ({ page, api }) => {
+  const last = (await api.get<{ stage: string; position: number; name: string }[]>('/deals'))
+    .filter(({ stage }) => stage === 'won')
+    .sort((a, b) => b.position - a.position)[0].name
+  await openBoard(page)
+  await cardOf(page, last).click()
+  await expect(page.getByRole('heading', { level: 1, name: last })).toBeVisible()
+  await page.goBack()
+  await expect(cardOf(page, last, 'Won')).toBeFocused()
+  await expect(cardOf(page, last, 'Won')).toBeInViewport({ ratio: 0.9 })
+})
+
+test("E-43: the link back to the pipeline comes first on a deal's page", async ({ page, api }) => {
+  const { id, name } = await api.deal({ stage: 'qualified' })
+  const { keyboard } = page
+  const back = page.getByRole('link', { name: 'Back to pipeline' })
+
+  await openBoard(page)
+  await tabTo(page, cardOf(page, name))
+  await keyboard.press('Enter')
+  await expect(page.getByRole('heading', { level: 1, name })).toBeVisible()
+  await keyboard.press('Tab')
+  await expect(back).toBeFocused()
+  await keyboard.press('Enter')
+  await expect(page).toHaveURL('/pipeline')
+  await expect(cardOf(page, name, 'Qualified')).toBeFocused()
+
+  // Also for a deal that wasn't opened from the board
+  await page.goto(`/deals/${id}`)
+  await back.click()
+  await expect(cardOf(page, name, 'Qualified')).toBeFocused()
+})

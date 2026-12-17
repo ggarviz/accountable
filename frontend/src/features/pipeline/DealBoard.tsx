@@ -27,6 +27,7 @@ import { toast } from 'sonner'
 import { asksFirst, describeMove, MOVE_FAILED, STAGES, type Deal, type Stage } from '@/features/deals/deal'
 import { DealForm } from '@/features/deals/DealForm'
 import { MoveDialog } from '@/features/deals/MoveDialog'
+import { takeOpened } from '@/features/deals/openedCard'
 import { useDeals } from '@/features/deals/queries'
 import { prefersReducedMotion } from '@/lib/reducedMotion'
 import { useRecordDialog } from '@/lib/useRecordDialog'
@@ -74,7 +75,7 @@ const SETTLE: DropAnimation = {
 export function DealBoard() {
   // Read here and not passed in: a drop lets go of the card and changes the list in the same moment, and
   // both must show in the same render.
-  const { data: deals = [] } = useDeals()
+  const { data: deals = [], isFetching } = useDeals()
   const move = useBoardMove()
   const [lift, setLift] = useState<Lift | null>(null)
   const asking = useRecordDialog<{ deal: Deal; to: Place }>()
@@ -88,6 +89,7 @@ export function DealBoard() {
   const shown = held && heldDeal ? showAt(columns, heldDeal, held.to) : columns
   const openValue = openTotals(deals).value
 
+  useReturnToCard(deals, isFetching)
   useFollowFocus(lift)
   useMoveKeys(lift?.by === 'keyboard', setLift)
 
@@ -250,6 +252,35 @@ const placeUnderPointer: CollisionDetection = ({
 function placeIn(collisions: Collision[] | null): Place | undefined {
   const column = collisions?.[0]
   return column && { stage: column.id as Stage, index: column.data!.index }
+}
+
+/**
+ * Puts the focus on the card of the deal the user comes back from (PIPE-5).
+ *
+ * The board first shows the deals as they were. If the deal was moved on its page, its card changes
+ * column once they load again, as a new element, and the focus it had is lost. So this goes on until then.
+ */
+function useReturnToCard(deals: Deal[], loading: boolean) {
+  const opened = useRef<number | null>(null)
+
+  useLayoutEffect(() => {
+    opened.current ??= takeOpened()
+    returnTo(opened.current)
+  }, [])
+
+  useLayoutEffect(() => {
+    // Not taken from anything the user has gone to since.
+    if (document.activeElement === document.body) returnTo(opened.current)
+    if (!loading) opened.current = null
+  }, [deals, loading])
+}
+
+function returnTo(dealId: number | null) {
+  if (dealId === null) return
+  const card = document.getElementById(cardId(dealId))
+  // With its ring, also after the mouse, or nothing would show where the user was.
+  card?.focus({ preventScroll: true, focusVisible: true })
+  card?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
 }
 
 /**
