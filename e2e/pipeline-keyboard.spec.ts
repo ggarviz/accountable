@@ -248,12 +248,27 @@ test('E-43: coming back to the board puts the focus on the card that was opened'
   reply()
   await expectFocus('Negotiation')
 
-  // Only once: the next time, the focus stays on the link.
-  await page.getByRole('navigation', { name: 'Sections' }).getByRole('link', { name: 'Deals' }).click()
-  await expect(page.getByRole('heading', { level: 1, name: 'Deals' })).toBeVisible()
-  await pipeline.click()
-  await expect(cardOf(page, name, 'Negotiation')).toBeVisible()
-  await expect(pipeline).toBeFocused()
+  // Only straight from the deal's page. Through another page, the focus stays on the link.
+  const throughDeals = async () => {
+    await page.getByRole('navigation', { name: 'Sections' }).getByRole('link', { name: 'Deals' }).click()
+    await expect(page.getByRole('heading', { level: 1, name: 'Deals' })).toBeVisible()
+    await pipeline.click()
+    await expect(cardOf(page, name, 'Negotiation')).toBeVisible()
+    await expect(pipeline).toBeFocused()
+  }
+  await throughDeals()
+  await cardOf(page, name, 'Negotiation').click()
+  await opened()
+  await throughDeals()
+
+  // Nor after opening the deal in another tab
+  const [tab] = await Promise.all([
+    page.context().waitForEvent('page'),
+    cardOf(page, name, 'Negotiation').click({ modifiers: ['ControlOrMeta'] }),
+  ])
+  await tab.close()
+  await expect(page).toHaveURL('/pipeline')
+  await throughDeals()
 })
 
 test('E-43: the card that was opened is brought back into sight in a long column', async ({ page, api }) => {
@@ -283,8 +298,29 @@ test("E-43: the link back to the pipeline comes first on a deal's page", async (
   await expect(page).toHaveURL('/pipeline')
   await expect(cardOf(page, name, 'Qualified')).toBeFocused()
 
-  // Also for a deal that wasn't opened from the board
+  // Also for a deal that wasn't opened from the board, and with the top bar's link
+  const card = cardOf(page, name, 'Qualified')
+  const pipeline = page.getByRole('navigation', { name: 'Sections' }).getByRole('link', { name: 'Pipeline' })
   await page.goto(`/deals/${id}`)
   await back.click()
-  await expect(cardOf(page, name, 'Qualified')).toBeFocused()
+  await expect(card).toBeFocused()
+  await page.goto(`/deals/${id}`)
+  await pipeline.click()
+  await expect(card).toBeFocused()
+
+  // Forgotten when the pipeline is left before the board shows
+  await page.goto(`/deals/${id}`)
+  const { promise: held, resolve: reply } = Promise.withResolvers<void>()
+  await page.route('**/api/deals', async (route) => {
+    await held
+    await route.continue()
+  })
+  await back.click()
+  await expect(page.locator('[aria-busy=true]')).toBeVisible()
+  await page.getByRole('navigation', { name: 'Sections' }).getByRole('link', { name: 'Deals' }).click()
+  reply()
+  await expect(page.getByRole('heading', { level: 1, name: 'Deals' })).toBeVisible()
+  await pipeline.click()
+  await expect(card).toBeVisible()
+  await expect(pipeline).toBeFocused()
 })

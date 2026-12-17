@@ -31,6 +31,7 @@ These are the concerns from the first draft and the other choices settled in the
 20. **From building phase 2 (2026-12-16):** hovered table rows use the page background in place of Lane, because links and late dates on Lane fall below AA contrast (5.2, A11Y-1). The student also confirmed two choices: the tables' search leaves out stages and statuses, which have their filters (TBL-1), and dates are typed in the browser's own date box, with the date in the app's format below it (FMT-1).
 21. **From building phase 3 (2026-12-16):** moving a deal to Won or Lost, with the stage bar or on the pipeline, asks for confirmation first (DEAL-8). A slip would otherwise lose the deal's close date and make its main contact a customer. The deal form doesn't ask, because Save already confirms it, and its message names a new customer as a move's does (FMT-4).
 22. **From the checks by hand (2026-12-17):** back on the pipeline, the focus returns to the card that was opened (PIPE-5), and a deal's page has a "Back to pipeline" link (DEAL-5). One click still opens a deal. The student considered a click that only gives the focus and a double click that opens, and kept the single click.
+23. **From the review of the branch (2026-12-17):** the focus goes to a deal's card only when the pipeline comes straight after the deal's page, however the deal was opened (PIPE-5). Before, a card opened from the board was kept through other pages and took the focus later. RUN-6 now says that the backend answers only to this computer's own names, as it has since the first review.
 
 ## 1. Scope
 
@@ -49,7 +50,7 @@ Each requirement has an ID that `docs/plan.md` and the tests can refer to.
 - **RUN-3** `npm run seed` deletes all data and loads the sample data again. Before deleting, it copies the database file beside it, with `.backup` before `.db` (`data/accountable.backup.db`). That copy replaces any earlier one, and the command says where the copy is. After a reset, refreshing the browser shows the sample data.
 - **RUN-4** Every change is saved in the database when it's made. It's still there after a browser refresh and after the app restarts.
 - **RUN-5** The app makes no requests outside the computer. Fonts, icons and all other assets are bundled.
-- **RUN-6** The backend listens on `127.0.0.1` only, so other computers on the network can't reach it.
+- **RUN-6** The backend listens on `127.0.0.1` only, so other computers on the network can't reach it. It answers only requests addressed to `127.0.0.1` or `localhost`, so a website that points its own name at this computer can't read the data.
 - **RUN-7** `npm test` runs every unit and end-to-end test against a database of its own and fails if any test fails.
 
 ### 2.2 Tables (TBL)
@@ -126,7 +127,7 @@ These apply however a deal changes: from the form, the pipeline or the stage bar
 - **PIPE-2** Dragging a card to another column changes its stage (RULE-1 to RULE-5). Dragging within a column changes its place. A card can be dropped anywhere in a column and stays where it was dropped, also after a refresh. Dropping a Won or Lost deal in an open column first asks for its new close date (DEAL-7), and dropping a deal from another column in Won or Lost first asks for confirmation (DEAL-8).
 - **PIPE-3** The board's header shows the total value, the expected revenue and the number of the deals still open. Each column's header shows its number of deals, its total value and its expected revenue. All of these change as soon as a card is dropped, before the server replies, or once the dialog is confirmed when the drop opens one (DEAL-7, DEAL-8).
 - **PIPE-4** Each column has an "Add deal" button that opens the deal form with that column's stage already chosen.
-- **PIPE-5** Clicking a card, or pressing Enter on it, opens the deal's page. Back on the pipeline, the focus is on that card. The same goes for the deal's "Back to pipeline" link (DEAL-5).
+- **PIPE-5** Clicking a card, or pressing Enter on it, opens the deal's page. Back on the pipeline straight from a deal's page, with the browser's Back, the page's "Back to pipeline" link (DEAL-5) or the top bar, the focus is on that deal's card. From any other page, the focus isn't moved.
 - **PIPE-6** Moving a card works with the keyboard alone (5.7). A screen reader hears where the card is picked up, where it is while it moves, and where it's dropped.
 - **PIPE-7** If saving a move fails, the card goes back to where it was and a message says "Couldn't move the deal. Try again."
 

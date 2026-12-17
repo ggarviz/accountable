@@ -14,7 +14,7 @@ import { useRecordId } from '@/lib/useRecordId'
 import { DealForm } from './DealForm'
 import { DeleteDealDialog } from './DeleteDealDialog'
 import { LatePill } from './LatePill'
-import { rememberOpened } from './openedCard'
+import { useRememberLeaving } from './openedCard'
 import { useDeal } from './queries'
 import { StageBadge } from './StageBadge'
 import { StageBar } from './StageBar'
@@ -22,6 +22,7 @@ import { StageBar } from './StageBar'
 /** One deal: its stage bar, its details, a form to log an activity, and its timeline (DEAL-5). */
 export function DealPage() {
   const id = useRecordId()
+  useRememberLeaving(id)
   // Made fresh for each deal, so nothing typed or open on one shows on the next.
   return <Deal key={id} id={id} />
 }
@@ -39,7 +40,6 @@ function Deal({ id }: { id: number }) {
     <>
       <Link
         to="/pipeline"
-        onClick={() => rememberOpened(id)}
         className={cn(linkClass, 'mb-2 inline-flex items-center gap-1.5 text-sm')}
       >
         <ArrowLeftIcon className="size-4" />

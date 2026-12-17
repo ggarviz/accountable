@@ -119,6 +119,12 @@
 
   `npm test` passes: 152 backend cases, 160 Vitest cases and 80 Playwright tests. They add E-43.
 
+- **Second review of `mvp` against `main` (2026-12-17),** following `docs/REVIEW.md`, of the two commits since the first. It found nothing Important and two nits, both fixed:
+  1. **Nit: an opened card was kept too long** (PIPE-5, `openedCard.ts`). A click on a card kept its deal until the board's next visit. If the user went from the deal's page to another page, or had opened the deal in another tab with Ctrl+click, the next visit to the pipeline took the focus from the link they had used and put it on that card. **Fixed:** a deal's page keeps its deal only when it's left straight for the pipeline, with Back, "Back to pipeline" or the top bar. The pipeline's page forgets it if it's left before the board shows. The top bar's link now also puts the focus on the card of a deal opened from elsewhere, as "Back to pipeline" already did (Decision 23 in the spec). E-43 has the new cases, and each failed before the fix.
+  2. **Nit: the spec didn't say that the backend answers only to `127.0.0.1` and `localhost`** (B-49). **Fixed:** RUN-6 says so.
+
+  `npm test` passes: 152 backend cases, 160 Vitest cases and 80 Playwright tests. The new cases are in E-43's three tests.
+
 ## Next
 
 - The rest of the Test stage: the checks by hand in section 4 of `docs/plan.md` (H-1 to H-9). Nobody has yet tried the app with a screen reader (H-7), or in Edge (H-6).

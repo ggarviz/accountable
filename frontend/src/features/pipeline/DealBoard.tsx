@@ -27,7 +27,7 @@ import { toast } from 'sonner'
 import { asksFirst, describeMove, MOVE_FAILED, STAGES, type Deal, type Stage } from '@/features/deals/deal'
 import { DealForm } from '@/features/deals/DealForm'
 import { MoveDialog } from '@/features/deals/MoveDialog'
-import { takeOpened } from '@/features/deals/openedCard'
+import { takeRemembered } from '@/features/deals/openedCard'
 import { useDeals } from '@/features/deals/queries'
 import { prefersReducedMotion } from '@/lib/reducedMotion'
 import { useRecordDialog } from '@/lib/useRecordDialog'
@@ -264,7 +264,7 @@ function useReturnToCard(deals: Deal[], loading: boolean) {
   const opened = useRef<number | null>(null)
 
   useLayoutEffect(() => {
-    opened.current ??= takeOpened()
+    opened.current ??= takeRemembered()
     returnTo(opened.current)
   }, [])
 
