@@ -125,7 +125,18 @@
 
   `npm test` passes: 152 backend cases, 160 Vitest cases and 80 Playwright tests. The new cases are in E-43's three tests.
 
+- **Checks by hand, H-1 to H-9 (2026-12-17).** The student went through every check by hand in section 4 of `docs/plan.md`, and all passed:
+  - **H-1:** on this Windows computer, `npm run dev` opens the dashboard, and Ctrl+C stops both servers and frees their ports.
+  - **H-2:** the same on a Mac or Linux computer.
+  - **H-3:** a change is still there after a restart. `npm run seed` brings back the sample data and copies the old data to `data/accountable.backup.db`.
+  - **H-4:** with the network off, the app works and shows its own fonts.
+  - **H-5:** at 1440 × 900, the dashboard and the pipeline match the mockup 4 screenshots, apart from the differences listed above. The other screens look sharp and on brand.
+  - **H-6:** every section works in Edge, also at 1024 pixels wide.
+  - **H-7:** Narrator says each step of a keyboard move on the board: picked up, over, dropped and cancelled.
+  - **H-8:** the backend listens on `127.0.0.1:8000` only, and a phone on the same Wi-Fi can't reach it.
+  - **H-9:** used as a salesperson would, with new records, an activity and its follow-up, a deal won and reopened, searches, filters and a delete. The browser's console showed no errors or warnings.
+
 ## Next
 
-- The rest of the Test stage: the checks by hand in section 4 of `docs/plan.md` (H-1 to H-9). Nobody has yet tried the app with a screen reader (H-7), or in Edge (H-6).
+- From the keyboard checks by hand, four points haven't been confirmed by a person yet, though the script passed them: how long a message stays on screen, typing an amount with a comma, ticking Done on a follow-up, and the skip link.
 - No test covers `scripts/dev.mjs` refusing `--fresh` on the real database, because a test that failed would delete it.
