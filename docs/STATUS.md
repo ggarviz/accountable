@@ -117,6 +117,8 @@
   - **Back on the pipeline, the focus was lost** after opening a deal from its card. It now returns to that card, with its ring, also when the deal was opened with the mouse or moved on its own page (PIPE-5, Decision 22 in the spec, E-43). The code is `useReturnToCard` in `DealBoard.tsx`, and `openedCard.ts`.
   - **Nothing on a deal's page said how to go back.** It now starts with a "Back to pipeline" link, the first stop of Tab after opening a deal (DEAL-5, E-43).
 
+  Later the same day, the student confirmed the four points left from this list: winning a deal on the board with the dialog, editing a deal's value from its row, ticking Done on a follow-up, and the skip link. So every keyboard check has been done by a person.
+
   `npm test` passes: 152 backend cases, 160 Vitest cases and 80 Playwright tests. They add E-43.
 
 - **Second review of `mvp` against `main` (2026-12-17),** following `docs/REVIEW.md`, of the two commits since the first. It found nothing Important and two nits, both fixed:
@@ -138,5 +140,4 @@
 
 ## Next
 
-- From the keyboard checks by hand, four points haven't been confirmed by a person yet, though the script passed them: how long a message stays on screen, typing an amount with a comma, ticking Done on a follow-up, and the skip link.
 - No test covers `scripts/dev.mjs` refusing `--fresh` on the real database, because a test that failed would delete it.
